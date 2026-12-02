@@ -4,19 +4,23 @@
 CurrentModule = GarsideHomology
 ```
 
-## Modules of coefficients
+## Coefficients
 
-A module of coefficients is a module over the monoid algebra, free of finite rank over ``ℤ`` ([`AbstractMonoidModule`](@ref)). Two are defined for now:
+In the package, homology can be computed with coefficients in some modules over the monoid algebra, that are free and of finite rank over ``ℤ``. Two are defined for now:
 - [`TrivialModule`](@ref)`()`, or `ℤ` for short, in which every element of the monoid acts trivially;
-- [`SignModule`](@ref)`()`, or `ℤε` or `ℤϵ` for short, in which every atom acts by ``−1`` (for a braid monoid, every braid reflection), so that a simple `s` acts by `(-1)^length(s)`.
+- [`SignModule`](@ref)`()`, or `ℤε` or `ℤϵ` for short, in which every atom acts by ``−1``, so that a simple `σ` acts by `(-1)^length(σ)`.
 
 ## Homology
 
 If `P` is a resolution of a Garside monoid ``M`` and `X` is a module of coefficients, then `homology(P, X)` computes the homology of ``M`` with coefficients in `X`, in all degrees, and `homology(P, X, n)` computes only the homology in degree `n`. Since ``M`` is a Garside monoid, if `X` can be extended to a module over the enveloping group ``G(M)`` of ``M`` (which is the case for the trivial and sign modules), the computed homology is also that of ``G(M)`` with coefficients in `X` (see [Mathematical background](background.md)).
 
-The result `H` of `homology(P, X)` is a [`FinitelyGeneratedGradedAbelianGroup`](@ref). The individual homology groups can be accessed through `H[n]`, which is a [`FinitelyGeneratedAbelianGroup`](@ref). The free rank and the torsion of `H[n]` are given by `rank(H[n])` and `torsion(H[n])`, respectively. Finitely generated abelian groups can be entered using the `parse` function, as in `parse(FinitelyGeneratedAbelianGroup, "(ℤ/3ℤ)² ⊕ ℤ/6ℤ ⊕ ℤ")`; the function accepts `Z` for `ℤ`, `ℤ/2` for `ℤ/2ℤ`, `^k` for an exponent and `+` for `⊕`.
+The result `H = homology(P, X)` is a [`FinitelyGeneratedGradedAbelianGroup`](@ref). The individual homology groups can be accessed through `H[n]`, which is a [`FinitelyGeneratedAbelianGroup`](@ref). The free rank and the torsion of `H[n]` are given by `rank(H[n])` and `torsion(H[n])`, respectively. Finitely generated abelian groups can be entered using the `parse` function, as in `parse(FinitelyGeneratedAbelianGroup, "(ℤ/3ℤ)² ⊕ ℤ/6ℤ ⊕ ℤ")`; the function accepts `Z` for `ℤ`, `ℤ/2` for `ℤ/2ℤ`, `^k` for an exponent and `+` for `⊕`.
 
-The elementary divisors of the differentials are computed by [SparseElementaryDivisors.jl](https://github.com/yvesguiraud/SparseElementaryDivisors.jl), and the keyword arguments of `homology` are transferred to it, such as `value_type`, for the integer types tried during the elimination, `nworkers`, for the number of workers to be used (if multithreading is activated), `verbose`, and the others described in its documentation.
+The elementary divisors of the differentials are computed by [SparseElementaryDivisors.jl](https://github.com/yvesguiraud/SparseElementaryDivisors.jl), and the keyword arguments of `homology` are transferred to it, such as:
+- `value_type`, for the integer types tried during the elimination;
+- `nworkers`, for the number of workers to be used (if multithreading is activated);
+- `verbose`.
+See the documentation of SparseElementaryDivisors.jl for all the possibilities and the default values.
 
 ## Tensor products
 
@@ -34,7 +38,7 @@ The special case `C = ℤ ⊗ P ⊗ ℤ` can be built directly by `C = extend_sc
 
 ## Complexes of abelian groups
 
-The generic layer, `GarsideHomology.Complexes`, also computes the homology of complexes of integer matrices, given by their differentials `d_0, d_1, …` with `d_n : C_{n+1} → C_n`, and not only of those coming from the lcm resolution:
+The layer `GarsideHomology.Complexes` can more generally compute the homology of a complex `C` given as the sequence of integer matrices corresponding to its differentials `d_n : C_{n+1} → C_n`:
 
 ```julia
 using GarsideHomology, SparseArrays
@@ -45,4 +49,4 @@ homology(C)                        # ℤ, ℤ/2ℤ, 0 in degrees 0 to 2
 is_square_zero(C)                  # true
 ```
 
-The function [`collapsible_pairs`](@ref) lists the pairs of basis elements joined by a coefficient ``±1`` in a differential, for a complex of abelian groups or of (left, right, bi)-modules over a monoid algebra.
+The function [`collapsible_pairs`](@ref) lists the pairs of basis elements joined by a coefficient ``±1`` in a differential, for a complex of abelian groups or of (left, right, bi)-modules over a monoid algebra. Such a pair is a candidate for collapsing the complex to a smaller but homotopically equivalent one, using e.g. a collapsing scheme, a Morse matching, a splitting homotopy, etc.

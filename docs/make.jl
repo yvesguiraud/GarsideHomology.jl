@@ -44,7 +44,7 @@ makedocs(;
         "User guide" => [
             "Getting started" => "user_guide/getting_started.md",
             "Mathematical background" => "user_guide/background.md",
-            "Germs and resolutions" => "user_guide/resolutions.md",
+            "LCM resolutions" => "user_guide/resolutions.md",
             "Homology" => "user_guide/homology.md",
             "Miscellaneous" => "user_guide/miscellaneous.md",
         ],
