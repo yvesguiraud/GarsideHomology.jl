@@ -53,18 +53,31 @@ end
 
 maxlength(entries, key) = maximum(length(e[key]) for (_, e) in entries)
 
+# A group as stored in the files, in the form displayed by FinitelyGeneratedAbelianGroup,
+# torsion first ("ℤ/2ℤ ⊕ ℤ²"), written with its free part first ("ℤ² ⊕ ℤ/2ℤ").
+const FREE_SUMMAND = r"^ℤ[⁰¹²³⁴⁵⁶⁷⁸⁹]*$"
+
+function free_first(s::AbstractString)
+    summands = split(s, " ⊕ ")
+    free = filter(t -> occursin(FREE_SUMMAND, t), summands)
+    torsion = filter(t -> !occursin(FREE_SUMMAND, t), summands)
+    return join(vcat(free, torsion), " ⊕ ")
+end
+
 function homology_table(entries, key; columns = ["W"], extra = (k, e) -> String[], mark = (k, e) -> "")
     d = maxlength(entries, key)
     header = vcat(columns, [homology_label(n) for n in 0:(d - 1)])
-    rows = [vcat([display_name(k) * mark(k, e)], extra(k, e), String.(e[key])) for (k, e) in entries]
+    rows = [vcat([display_name(k) * mark(k, e)], extra(k, e), free_first.(e[key])) for (k, e) in entries]
     return table(header, rows)
 end
 
-function cells_table(entries)
-    d = maxlength(entries, "cells_minimal")
+# The numbers of cells by degree, given by `cells` for each entry (by default, the numbers
+# of cells of the reduced lcm resolution of the dual braid monoid, recorded in the files).
+function cells_table(entries; cells = e -> e["cells_minimal"])
+    d = maximum(length(cells(e)) for (_, e) in entries)
     header = vcat(["W"], string.(0:(d - 1)), ["total"])
-    rows = [vcat([display_name(k)], string.(e["cells_minimal"]), fill("", d - length(e["cells_minimal"])),
-                 [string(sum(e["cells_minimal"]))]) for (k, e) in entries]
+    rows = [vcat([display_name(k)], string.(cells(e)), fill("", d - length(cells(e))), [string(sum(cells(e)))])
+            for (k, e) in entries]
     return table(header, rows)
 end
 
@@ -95,9 +108,12 @@ function enumeration(names)
 end
 
 # ------------------------------------------------------------------------------------
-# Exceptional groups: the 26 well-generated ones, in the order of the tables of Garnier.
+# Exceptional groups: the 26 well-generated ones, by increasing index (G₄ to G₃₇).
 
-exceptional() = [k => e for (k, e) in ordered_tables("exceptional_braid_groups") if get(e, "well_generated", false)]
+exceptional_index(k) = parse(Int, match(r"^G(\d+)$", k)[1])
+
+exceptional() = sort!([k => e for (k, e) in ordered_tables("exceptional_braid_groups") if get(e, "well_generated", false)];
+                      by = p -> exceptional_index(first(p)))
 
 # The real type of W, or the representative of its isodiscriminantality class.
 function exceptional_class(k, e)
@@ -114,15 +130,17 @@ exceptional_homology(key) =
 
 exceptional_cells() = Markdown.parse(cells_table(exceptional()))
 
-# Garnier, table 1: the Dehornoy–Lafont complexes of five groups beside the reduced resolution.
+# Garnier, table 1: the Dehornoy–Lafont complexes of five groups, then the reduced resolution;
+# the name of the group on the first of its three rows only.
 function exceptional_dehornoy_lafont()
     entries = [k => e for (k, e) in exceptional() if haskey(e, "cells_mar17")]
     d = maxlength(entries, "cells_minimal")
-    labels = ("cells_minimal" => "reduced lcm resolution",
-              "cells_mar17" => "Dehornoy–Lafont, order of Marin",
-              "cells_optimised" => "Dehornoy–Lafont, order of Garnier")
-    rows = [vcat([display_name(k), label], string.(e[key]), fill("", d - length(e[key])), [string(sum(e[key]))])
-            for (k, e) in entries for (key, label) in labels]
+    labels = ("cells_mar17" => "Dehornoy–Lafont, order of Marin",
+              "cells_optimised" => "Dehornoy–Lafont, order of Garnier",
+              "cells_minimal" => "Reduced lcm")
+    rows = [vcat([i == 1 ? display_name(k) : "", label], string.(e[key]), fill("", d - length(e[key])),
+                 [string(sum(e[key]))])
+            for (k, e) in entries for (i, (key, label)) in enumerate(labels)]
     return Markdown.parse(table(vcat(["W", "complex"], string.(0:(d - 1)), ["total"]), rows))
 end
 
@@ -141,16 +159,25 @@ function spherical_without_cells()
                           " was not computed: their numbers of cells are not given.")
 end
 
-function spherical_dihedral()
+# The reduced lcm resolution of the classical braid monoid B⁺(W) is not recorded in the
+# files: for W of rank n (n + 1 homology groups), it has binomial(n, k) cells in degree k,
+# which the long tests check.
+function classical_cells(e)
+    n = length(e["trivial"]) - 1
+    return [binomial(n, k) for k in 0:n]
+end
+
+spherical_classical_cells() = Markdown.parse(cells_table(spherical(false); cells = classical_cells))
+
+# The dihedral types, in a collapsed block, with the module `key` ("trivial" or "sign").
+function spherical_dihedral(key)
     E = spherical(true)
     ps = [parse(Int, match(r"^I2\((\d+)\)$", k)[1]) for (k, _) in E]
-    body = join(["Trivial coefficients:", "", homology_table(E, "trivial"), "",
-                 "Sign module ℤε:", "", homology_table(E, "sign")], "\n")
-    return Markdown.parse(details("I₂(p), p = " * ranges(ps), body))
+    return Markdown.parse(details("I₂(p), p = " * ranges(ps), homology_table(E, key)))
 end
 
 # ------------------------------------------------------------------------------------
-# Imprimitive groups: the G(m, m, n), one block for each n, and the G(m, 1, n).
+# Imprimitive groups: the G(m, m, n), one block for each n in each section, and the G(m, 1, n).
 
 mpn(k) = Tuple(parse.(Int, match(r"^G\((\d+),(\d+),(\d+)\)$", k).captures))
 
@@ -162,18 +189,26 @@ imprimitive_ranks() = sort!(unique(mpn(k)[3] for (k, e) in imprimitive() if hask
 
 unknown(e) = all(==("?"), e["sign"])
 
-function imprimitive_block(n)
+imprimitive_title(n) = "G(m, m, $n), m = " * ranges(mpn(k)[1] for (k, _) in imprimitive(n))
+
+# The block of the G(m, m, n) for the module `key` ("trivial" or "sign"); with ℤε, the
+# values not computed yet are listed below the table.
+function imprimitive_homology_block(n, key)
     E = imprimitive(n)
+    key == "trivial" && return details(imprimitive_title(n), homology_table(E, key))
     known = [k => e for (k, e) in E if !unknown(e)]
     missing_m = [mpn(k)[1] for (k, e) in E if unknown(e)]
-    parts = ["Trivial coefficients:", "", homology_table(E, "trivial"), "", "Sign module ℤε:", ""]
-    isempty(known) || push!(parts, homology_table(known, "sign"), "")
-    isempty(missing_m) || push!(parts, "Not computed yet for m = " * ranges(missing_m) * ".", "")
-    push!(parts, "Numbers of cells:", "", cells_table(E))
-    return details("G(m, m, $n), m = " * ranges(mpn(k)[1] for (k, _) in E), join(parts, "\n"))
+    parts = String[]
+    isempty(known) || push!(parts, homology_table(known, key), "")
+    isempty(missing_m) || push!(parts, "Not computed yet for m = " * ranges(missing_m) * ".")
+    return details(imprimitive_title(n), join(parts, "\n"))
 end
 
-imprimitive_blocks() = Markdown.parse(join([imprimitive_block(n) for n in imprimitive_ranks()], "\n\n"))
+imprimitive_homology(key) =
+    Markdown.parse(join([imprimitive_homology_block(n, key) for n in imprimitive_ranks()], "\n\n"))
+
+imprimitive_cells() =
+    Markdown.parse(join([details(imprimitive_title(n), cells_table(imprimitive(n))) for n in imprimitive_ranks()], "\n\n"))
 
 # The G(m, 1, n) whose dual germ is isomorphic to that of Bₙ.
 function imprimitive_m1()

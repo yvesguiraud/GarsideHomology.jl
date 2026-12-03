@@ -50,10 +50,10 @@ makedocs(;
         ],
         "Examples" => [
             "Overview" => "examples/overview.md",
-            "Exceptional braid groups" => "examples/exceptional.md",
             "Spherical Artin groups" => "examples/spherical.md",
-            "Imprimitive braid groups" => "examples/imprimitive.md",
-            "Two orderings" => "examples/orderings.md",
+            "Exceptional complex braid groups" => "examples/exceptional.md",
+            "Imprimitive complex braid groups" => "examples/imprimitive.md",
+            "Comparison between resolutions" => "examples/orderings.md",
             "Benchmarks" => "examples/benchmarks.md",
         ],
         "Reference manual" => [
