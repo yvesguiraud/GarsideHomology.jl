@@ -19,7 +19,7 @@ The construction of the resolution can be checked by certificates: differential 
 
 ### Motivation
 
-The first target is the homology of the braid groups of the real and well-generated complex reflection groups (see Examples). For the 26 well-generated exceptional groups, the package computes the homology with ``ℤ`` and with ``ℤ_ε``, except for ``B(G₃₇)`` with ``ℤ_ε`` where the coefficients of the elimination outgrow the integer types used for now; the values agree with the tables of [Gar24, §3], with one exception noted on the page [Exceptional braid groups](examples/exceptional.md).
+The first target is the homology of the braid groups of the real and well-generated complex reflection groups (see Examples). For the 26 well-generated exceptional groups, the package computes the homology with ``ℤ`` and with ``ℤ_ε``, except for ``B(G₃₇)`` with ``ℤ_ε`` where the coefficients of the elimination outgrow the integer types used for now; the values agree with the tables of [Gar24, §3] (except for three typos there, see [Exceptional complex braid groups](examples/exceptional.md)).
 
 ## Quick start
 

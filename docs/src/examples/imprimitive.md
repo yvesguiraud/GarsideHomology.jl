@@ -1,4 +1,4 @@
-# Imprimitive braid groups
+# Imprimitive complex braid groups
 
 ```@meta
 CurrentModule = GarsideHomology
@@ -14,7 +14,7 @@ For ``3≤m≤8`` and ``2≤n≤8``, the dual germ of ``G(m, 1, n)`` is isomorph
 Main.ExamplesTables.imprimitive_homology("trivial")
 ```
 
-## Homology with coefficients in the sign module ``ℤε``
+## Homology with coefficients in the sign module ``ℤ_ε``
 
 ```@eval
 Main.ExamplesTables.imprimitive_homology("sign")

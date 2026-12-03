@@ -64,47 +64,61 @@ function free_first(s::AbstractString)
     return join(vcat(free, torsion), " ⊕ ")
 end
 
-function homology_table(entries, key; columns = ["W"], extra = (k, e) -> String[], mark = (k, e) -> "")
+# The rows `more`, already written, are added at the end of the table.
+function homology_table(entries, key; columns = ["W"], extra = (k, e) -> String[], mark = (k, e) -> "",
+                        more = Vector{String}[])
     d = maxlength(entries, key)
     header = vcat(columns, [homology_label(n) for n in 0:(d - 1)])
     rows = [vcat([display_name(k) * mark(k, e)], extra(k, e), free_first.(e[key])) for (k, e) in entries]
-    return table(header, rows)
+    return table(header, vcat(rows, more))
 end
 
-# The numbers of cells by degree, given by `cells` for each entry (by default, the numbers
-# of cells of the reduced lcm resolution of the dual braid monoid, recorded in the files).
-function cells_table(entries; cells = e -> e["cells_minimal"])
-    d = maximum(length(cells(e)) for (_, e) in entries)
+# The numbers of cells by degree of the reduced lcm resolution of the dual braid monoid; the
+# rows `more`, already written, are added at the end of the table.
+function cells_table(entries; more = Vector{String}[])
+    d = maxlength(entries, "cells_minimal")
     header = vcat(["W"], string.(0:(d - 1)), ["total"])
-    rows = [vcat([display_name(k)], string.(cells(e)), fill("", d - length(cells(e))), [string(sum(cells(e)))])
-            for (k, e) in entries]
-    return table(header, rows)
+    rows = [vcat([display_name(k)], string.(e["cells_minimal"]), fill("", d - length(e["cells_minimal"])),
+                 [string(sum(e["cells_minimal"]))]) for (k, e) in entries]
+    return table(header, vcat(rows, more))
 end
 
 # A collapsed block of Documenter, around a Markdown text.
 details(title, body) =
     "!!! details \"" * title * "\"\n" * join([isempty(l) ? "" : "    " * l for l in split(body, '\n')], "\n")
 
-# Consecutive integers as ranges: [3, 4, 5, 6, 30] → "3–6, 30".
-function ranges(ms)
-    v = sort(collect(ms))
-    runs = String[]
-    i = 1
-    while i <= length(v)
-        j = i
-        while j < length(v) && v[j + 1] == v[j] + 1
-            j += 1
-        end
-        push!(runs, i == j ? string(v[i]) : j > i + 1 ? "$(v[i])–$(v[j])" : "$(v[i]), $(v[j])")
-        i = j + 1
-    end
-    return join(runs, ", ")
-end
-
 # "A, B and C".
 function enumeration(names)
     length(names) <= 1 && return join(names)
     return join(names[1:(end - 1)], ", ") * " and " * names[end]
+end
+
+# A set of integers as a condition on the variable `v`, three consecutive integers or more
+# forming an interval: [3, 4, …, 28, 30] → "3 ≤ m ≤ 28 and m = 30", [29] → "m = 29".
+function condition(v, values)
+    s = sort(collect(values))
+    parts = String[]
+    singles = Int[]
+    function push_singles!()
+        isempty(singles) || push!(parts, "$v = " * join(singles, ", "))
+        empty!(singles)
+    end
+    i = 1
+    while i <= length(s)
+        j = i
+        while j < length(s) && s[j + 1] == s[j] + 1
+            j += 1
+        end
+        if j >= i + 2
+            push_singles!()
+            push!(parts, "$(s[i]) ≤ $v ≤ $(s[j])")
+        else
+            append!(singles, s[i:j])
+        end
+        i = j + 1
+    end
+    push_singles!()
+    return enumeration(parts)
 end
 
 # ------------------------------------------------------------------------------------
@@ -145,39 +159,67 @@ function exceptional_dehornoy_lafont()
 end
 
 # ------------------------------------------------------------------------------------
-# Spherical Artin groups: the types A to H, then the dihedral types I₂(p).
+# Spherical Artin groups: the types A to H, then one generic row for the dihedral types I₂(p).
 
 spherical(dihedral) = [k => e for (k, e) in ordered_tables("spherical_artin_groups") if startswith(k, "I2(") == dihedral]
 
-spherical_homology(key) = Markdown.parse(homology_table(spherical(false), key))
+# The values for I₂(p), valid for every p ≥ 3: the homology follows from the presentation
+# complex of B(I₂(p)), and B*(I₂(p)) has p atoms, any two of which have Δ as lcm. The rows
+# of the tables below write them with the letter p.
+dihedral_trivial(p) = isodd(p) ? ["ℤ", "ℤ", "0"] : ["ℤ", "ℤ²", "ℤ"]
+dihedral_sign(p) = ["ℤ/2ℤ", "ℤ/$(p)ℤ", "0"]
+dihedral_cells(p) = [1, p, p - 1]
 
-spherical_cells() = Markdown.parse(cells_table([k => e for (k, e) in spherical(false) if haskey(e, "cells_minimal")]))
+const DIHEDRAL_HOMOLOGY_ROWS = Dict("trivial" => [["I₂(p), p odd", "ℤ", "ℤ", "0"], ["I₂(p), p even", "ℤ", "ℤ²", "ℤ"]],
+                                    "sign" => [["I₂(p)", "ℤ/2ℤ", "ℤ/pℤ", "0"]])
 
-function spherical_without_cells()
-    names = [display_name(k) for (k, e) in spherical(false) if !haskey(e, "cells_minimal")]
-    return Markdown.parse("The dual braid monoid of " * enumeration(names) *
-                          " was not computed: their numbers of cells are not given.")
+# The dihedral types of the files, with their p: the I₂(p), and A₂ and B₂ for p = 3 and 4.
+function dihedral_entries()
+    D = Dict(ordered_tables("spherical_artin_groups"))
+    E = [parse(Int, match(r"^I2\((\d+)\)$", k)[1]) => e for (k, e) in spherical(true)]
+    for (p, k) in ((3, "A2"), (4, "B2"))
+        haskey(D, k) && push!(E, p => D[k])
+    end
+    return E
+end
+
+# The computed values of the files must agree with the generic rows: otherwise, an error
+# stops the build of the site.
+function check_dihedral()
+    for (p, e) in dihedral_entries()
+        e["trivial"] == dihedral_trivial(p) && e["sign"] == dihedral_sign(p) ||
+            error("I₂($p): the homology of the files differs from the generic rows")
+        haskey(e, "cells_minimal") && e["cells_minimal"] != dihedral_cells(p) &&
+            error("I₂($p): the numbers of cells of the files differ from the generic row")
+    end
+    return nothing
+end
+
+function spherical_homology(key)
+    check_dihedral()
+    return Markdown.parse(homology_table(spherical(false), key; more = DIHEDRAL_HOMOLOGY_ROWS[key]))
+end
+
+function spherical_cells()
+    check_dihedral()
+    E = [k => e for (k, e) in spherical(false) if haskey(e, "cells_minimal")]
+    d = maxlength(E, "cells_minimal")
+    return Markdown.parse(cells_table(E; more = [vcat(["I₂(p)", "1", "p", "p − 1"], fill("", d - 3), ["2p"])]))
 end
 
 # The reduced lcm resolution of the classical braid monoid B⁺(W) is not recorded in the
-# files: for W of rank n (n + 1 homology groups), it has binomial(n, k) cells in degree k,
-# which the long tests check.
-function classical_cells(e)
-    n = length(e["trivial"]) - 1
-    return [binomial(n, k) for k in 0:n]
-end
-
-spherical_classical_cells() = Markdown.parse(cells_table(spherical(false); cells = classical_cells))
-
-# The dihedral types, in a collapsed block, with the module `key` ("trivial" or "sign").
-function spherical_dihedral(key)
-    E = spherical(true)
-    ps = [parse(Int, match(r"^I2\((\d+)\)$", k)[1]) for (k, _) in E]
-    return Markdown.parse(details("I₂(p), p = " * ranges(ps), homology_table(E, key)))
+# files: for W of rank n, it has binomial(n, k) cells in degree k, which the long tests
+# check. One row for each rank of the types A to H (n + 1 homology groups for rank n).
+function spherical_classical_cells()
+    ranks = sort!(unique(length(e["trivial"]) - 1 for (_, e) in spherical(false)))
+    d = maximum(ranks) + 1
+    header = vcat(["Rank"], string.(0:(d - 1)), ["total"])
+    rows = [vcat([string(n)], string.(binomial.(n, 0:n)), fill("", d - n - 1), [string(2^n)]) for n in ranks]
+    return Markdown.parse(table(header, rows))
 end
 
 # ------------------------------------------------------------------------------------
-# Imprimitive groups: the G(m, m, n), one block for each n in each section, and the G(m, 1, n).
+# Imprimitive groups: the G(m, m, n), one block for each n in each section.
 
 mpn(k) = Tuple(parse.(Int, match(r"^G\((\d+),(\d+),(\d+)\)$", k).captures))
 
@@ -189,7 +231,7 @@ imprimitive_ranks() = sort!(unique(mpn(k)[3] for (k, e) in imprimitive() if hask
 
 unknown(e) = all(==("?"), e["sign"])
 
-imprimitive_title(n) = "G(m, m, $n), m = " * ranges(mpn(k)[1] for (k, _) in imprimitive(n))
+imprimitive_title(n) = "G(m, m, $n) for " * condition("m", (mpn(k)[1] for (k, _) in imprimitive(n)))
 
 # The block of the G(m, m, n) for the module `key` ("trivial" or "sign"); with ℤε, the
 # values not computed yet are listed below the table.
@@ -200,7 +242,7 @@ function imprimitive_homology_block(n, key)
     missing_m = [mpn(k)[1] for (k, e) in E if unknown(e)]
     parts = String[]
     isempty(known) || push!(parts, homology_table(known, key), "")
-    isempty(missing_m) || push!(parts, "Not computed yet for m = " * ranges(missing_m) * ".")
+    isempty(missing_m) || push!(parts, "Not computed for " * condition("m", missing_m) * " yet.")
     return details(imprimitive_title(n), join(parts, "\n"))
 end
 
@@ -209,29 +251,5 @@ imprimitive_homology(key) =
 
 imprimitive_cells() =
     Markdown.parse(join([details(imprimitive_title(n), cells_table(imprimitive(n))) for n in imprimitive_ranks()], "\n\n"))
-
-# The G(m, 1, n) whose dual germ is isomorphic to that of Bₙ.
-function imprimitive_m1()
-    E = [mpn(k) => e["dual_germ_isomorphic_to"] for (k, e) in imprimitive() if haskey(e, "dual_germ_isomorphic_to")]
-    all(t == "B$(p[3])" for (p, t) in E) || error("a G(m, 1, n) not isomorphic to Bₙ in the data")
-    ms = unique(p[1] for (p, _) in E)
-    ns = unique(p[3] for (p, _) in E)
-    return Markdown.parse("For m = " * ranges(ms) * " and n = " * ranges(ns) * ", the dual germ of " *
-                          "G(m, 1, n) is isomorphic to that of the Coxeter group Bₙ (found by " *
-                          "`GarsideHomology.germ_isomorphism`): the braid groups of G(m, 1, n) and of " *
-                          "Bₙ are isomorphic, by an isomorphism that sends braid reflections to braid " *
-                          "reflections, and their homology is given in the tables of the spherical " *
-                          "Artin groups.")
-end
-
-# The values not computed yet with ℤε, for the section Not computed yet.
-function imprimitive_unknown()
-    lines = String[]
-    for n in imprimitive_ranks()
-        ms = [mpn(k)[1] for (k, e) in imprimitive(n) if unknown(e)]
-        isempty(ms) || push!(lines, "- G(m, m, $n) for m = " * ranges(ms))
-    end
-    return Markdown.parse(join(lines, "\n"))
-end
 
 end
