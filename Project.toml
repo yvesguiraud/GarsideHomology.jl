@@ -18,7 +18,7 @@ Chevie = "367f69f0-ca63-11e8-2372-438b29340c1b"
 GarsideHomologyChevieExt = "Chevie"
 
 [compat]
-AbstractAlgebra = "0.50, 0.51"
+AbstractAlgebra = "0.50, 0.51, 0.52"
 Chevie = "0.1.15"
 CodecZlib = "0.7"
 # Temporary, for the tests only (J1.g, 3 November 2026): LaurentPolynomials 0.1.11 and
