@@ -38,7 +38,7 @@ The alternative construction `dual_germ(W)` is much faster than `germ(DualBraidM
 
 ## Construction of the lcm resolution
 
-The main function [`lcm_resolution`](@ref) takes the germ of a Garside monoid M as argument and returns the reduced lcm resolution of M, which is a resolution of the monoid algebra ℤM by free ℤM-bimodules. An optional argument allows one to specify an order on atoms and their lcms: the default value gives the reduced lcm resolution, but another order can be specified to recover the original order resolution of [DL99]. The package provides the shortcut `lcm_resolution(M)` where `M` can be a `BraidMonoid` or a `DualBraidMonoid`, which first computes `germ(M)`.
+The main function [`lcm_resolution`](@ref) takes the germ of a Garside monoid M as argument and returns the reduced lcm resolution of M, which is a resolution of the monoid algebra ℤM by free ℤM-bimodules. An optional argument allows one to specify an order on atoms and their lcms: the default value gives the reduced lcm resolution, but another order can be specified to recover the original order resolution of [DL03]. The package provides the shortcut `lcm_resolution(M)` where `M` can be a `BraidMonoid` or a `DualBraidMonoid`, which first computes `germ(M)`.
 
 The function [`certify`](@ref) checks the resolution: homogeneity of the boundaries, d² = 0, Euler characteristic of each weight. It also says whether it is minimal, in the sense that no generating cells can be removed from the resolution.
 
