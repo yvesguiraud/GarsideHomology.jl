@@ -11,7 +11,7 @@ The Examples section gathers the results obtained so far on the homology of sphe
 
 For each group, we give its homology with coefficients in the trivial module (``ℤ``) and into the sign module (``ℤ_ε``), together with the number of cells of the reduced lcm resolution in every degree. The tables will be completed as computations progress (see below).
 
-The page [Two orderings](orderings.md) shows, on an example, the difference between the Dehornoy–Lafont resolution and the reduced lcm resolution.
+The page [Comparing lcm orderings](orderings.md) shows, on an example, the difference between the Dehornoy–Lafont resolution and the reduced lcm resolution.
 
 ## Experimental protocol
 

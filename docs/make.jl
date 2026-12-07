@@ -53,7 +53,7 @@ makedocs(;
             "Spherical Artin groups" => "examples/spherical.md",
             "Exceptional complex braid groups" => "examples/exceptional.md",
             "Imprimitive complex braid groups" => "examples/imprimitive.md",
-            "Comparison between resolutions" => "examples/orderings.md",
+            "Comparing lcm orderings" => "examples/orderings.md",
             "Benchmarks" => "examples/benchmarks.md",
         ],
         "Reference manual" => [
