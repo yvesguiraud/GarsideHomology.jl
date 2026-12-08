@@ -1,4 +1,4 @@
-# Resolutions and certificates
+# Resolutions
 
 ```@meta
 CurrentModule = GarsideHomology

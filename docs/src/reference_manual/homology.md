@@ -1,4 +1,4 @@
-# Coefficients and homology
+# Homology
 
 ```@meta
 CurrentModule = GarsideHomology

@@ -1,4 +1,4 @@
-# Chevie extension
+# The Chevie extension
 
 ```@meta
 CurrentModule = GarsideHomologyChevieExt

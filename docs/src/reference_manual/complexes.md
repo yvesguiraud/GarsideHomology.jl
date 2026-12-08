@@ -71,7 +71,7 @@ FinitelyGeneratedGradedModule
 FinitelyGeneratedGradedAbelianGroup
 ```
 
-The function `homology` is documented, with all its methods, on the page [Coefficients and homology](coefficients.md).
+The function `homology` is documented, with all its methods, on the page [Homology](homology.md).
 
 ## For developers
 

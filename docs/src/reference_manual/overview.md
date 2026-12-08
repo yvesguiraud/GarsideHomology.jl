@@ -4,9 +4,16 @@
 CurrentModule = GarsideHomology
 ```
 
-The reference manual gathers the docstrings layer by layer: [Germs](germs.md), [Orderings](orderings.md), [Cells](cells.md), [Resolutions and certificates](resolutions.md), [Coefficients and homology](coefficients.md), the generic layer [Complexes](complexes.md), and the [Chevie extension](chevie.md).
+The reference manual gathers the docstrings of the package, sorted by theme:
+- [Germs](germs.md),
+- [Generating cells](cells.md),
+- [Orderings](orderings.md),
+- [Resolutions](resolutions.md),
+- [Complexes](complexes.md),
+- [Homology](homology.md),
+- [The Chevie extension](chevie.md).
 
-Each page says which of its names are exported, and so available after `using GarsideHomology`, and which are public only: those are written `GarsideHomology.word`, or imported by `using GarsideHomology: word`. The header of each docstring shows the full name, whatever its status.
+Each page contains the list of exported and public names, and then the relevant docstrings.
 
 ```@docs
 GarsideHomology
