@@ -34,7 +34,7 @@ tensor_product
 ⊗
 ```
 
-## Homology
+## The function `homology`
 
 This section gathers all the methods of `homology`: for a chain complex over ℤ, for a resolution with coefficients, and for a germ.
 

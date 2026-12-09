@@ -1,4 +1,4 @@
-# Cells
+# Generating cells
 
 ```@meta
 CurrentModule = GarsideHomology
@@ -8,7 +8,7 @@ The cells of an lcm resolution are the nodes of a tree, numbered by integers. A 
 
 Exported: `Cell`, `ncells`, `cell_weight`, `cell_degree`, `atom_sequence`. The other names are public only.
 
-## Cells
+## Generating cells
 
 ```@docs
 Cell
