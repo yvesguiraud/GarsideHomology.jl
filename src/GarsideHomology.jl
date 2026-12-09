@@ -30,6 +30,8 @@ using .Complexes
 using .Complexes: rank, basis, MonoidAlgebra, AbstractMonoid, AbstractModule, AbstractChainComplex, GradedBasis,
                   BasedFreeModuleElement, Differential
 using SparseArrays: nnz, nzrange, rowvals, nonzeros
+
+# AbstractAlgebra
 import AbstractAlgebra
 using AbstractAlgebra: ZZ
 
@@ -41,6 +43,8 @@ The ring of integers of AbstractAlgebra, used for the coefficients of the resolu
 The name `ZZ` is public but not exported: Nemo, Hecke and Oscar export a `ZZ` of their own, which is another object. To write `ZZ`, import it with `using GarsideHomology: ZZ`, or write `GarsideHomology.ZZ` at each use.
 """
 const ℤ = AbstractAlgebra.ZZ
+
+# Tools
 import SHA
 import CodecZlib
 using CodecZlib: GzipCompressorStream
@@ -113,8 +117,9 @@ export TrivialModule, SignModule, ℤ, ℤε, ℤϵ
 public AbstractMonoidModule, tensor_product, ⊗
 public ZZ
 
-# ---------------------------------------
-# Precompilation (run by PrecompileTools)
+# --------------------------------------- #
+# Precompilation (run by PrecompileTools) #
+# --------------------------------------- #
 
 # The compiled code depends on the type of the germ: for a tabulated germ, on the number of 64-bit words used for its set of atoms (one word up to 64 atoms, two up to 128, as for B*(E₈) and its 120 atoms); for a lazy germ, it depends on its rank.
 # The workload uses one small germ of each of three types:
