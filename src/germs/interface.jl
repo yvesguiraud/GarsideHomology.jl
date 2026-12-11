@@ -1,193 +1,174 @@
-# Germs: the interface between a Garside monoid and the construction of its resolution.
+############################
+# Germs of Garside monoids #
+############################
 
 """
     AbstractGerm <: GarsideHomology.Complexes.AbstractMonoid
 
-Supertype of the germs of Garside monoids, in the sense of *Foundations of Garside
-Theory* (Dehornoy, Digne, Godelle, Krammer, Michel, ch. VI): the simples with their
-partial product, from which the construction of the resolution reads everything it
-needs. A germ is the descriptor of the monoid of a [`MonoidAlgebra`](@ref): it fixes the
-numbering of the simples, which are the labels of the differentials.
+`AbstractGerm` is the supertype of the germs of Garside monoids, in the sense of [Dehornoy, Digne, Godelle, Krammer, Michel, *Foundations of Garside Theory* (2015), Chapter VI]. A germ contains the simples, fixing their numbering, and operations on them: the partial product, the right complements and right lcms.
 
-# Numbering
+# Numbering of simples
 
-Simples are numbered by `Int32`: `0` is the identity and `1:N` are the atoms, in the
-order of the germ (for a germ built from Chevie, the order of `B.atoms`), so that the
-atom `i` is the simple `i`. A tabulated germ numbers all its simples in the canonical
-order, by length, then by smallest word (lexicographic on the atoms); its last simple is
-then Δ. A lazy germ numbers its simples as it meets them, after the identity and the
-atoms. The order of the atoms is part of the germ.
+In the germ, the simples are numbered by `Int32`, where `0` is the identity, and `1:N` are the atoms. For a germ built from a monoid `M` produced by Chevie, the order of the atoms is that of `M.atoms`.
 
-# Contract
+A tabulated germ numbers the simples in the deglex order of their smallest representative words (see [`word`](@ref)). Its last simple is always the Garside element Δ.
 
-- *Homogeneity*: atoms have length 1, every reduced word of a simple `s` has `ℓ(s)`
-  letters, and `ℓ(st) = ℓ(s) + ℓ(t)` when `st` is simple.
-- *Bounded Garside germ*: for a simple `ω` and an atom `a`, the right lcm `ω ∨ a` exists
-  and is simple; if `s ≼ t` are simples, then `s \\ t` is simple; the simples are the
-  divisors of Δ.
-- *Side*: `≼` is left divisibility and lcms are right lcms (`ω ≼ ω ∨ a`), the convention
-  of GarsideHomology; that of Dehornoy–Lafont and Garnier is obtained by
-  [`opposite`](@ref).
-- *Mutability*: a query may update the memo of a lazy germ, so that concurrent queries
-  are only safe for a germ documented as immutable.
+A lazy germ numbers the simples as it meets them, after the identity and the atoms.
+
+# Properties of the germs
+
+- *Homogeneity*: the atoms have length ``1``, every reduced word of a simple ``σ`` has length ``ℓ(σ)``, and ``ℓ(στ) = ℓ(σ) + ℓ(τ)`` holds when ``στ`` is simple.
+
+- *Boundedness*: for a simple ``ω`` and an atom ``α``, the right lcm ``ω ∨ α`` exists, and it is a simple; if ``σ`` and ``τ`` are simples, with ``σ ≼ τ``, then ``σ \\backslash τ`` is simple; the simples are the divisors of ``Δ``.
+
+- *Side convention*: `≼` stands for left divisibility, and the complements and lcms are right complements and right lcms (see function [`opposite`](@ref) to obtain the opposite convention).
+
+- *Mutability*: a query in a lazy germ may add new elements to the list of known simples, so that concurrent queries are unsafe, unless the germ is documented as immutable.
 
 # Interface
 
-Required for every germ: [`natoms`](@ref), `length(G, s)` (a method of `Base.length`,
-`ℓ(s)`), [`product`](@ref), [`ldiv`](@ref), [`left_descents`](@ref),
-[`lcm_atom`](@ref), [`opposite`](@ref). Required for a germ whose simples are all
-numbered (tabulated germ), optional otherwise: [`nsimples`](@ref) (the number of
-simples, a constant, also defined by a lazy germ that knows it without enumerating) and
-the internal method `GarsideHomology._simple_numbers(G)`, the range
-`Int32(0):Int32(nsimples(G) - 1)`, from which [`simples`](@ref) and
-[`elements`](@ref) are derived. Derived, with a generic method that a germ may replace:
-`one(G)`, `isone(G, s)`, [`atoms`](@ref), [`is_left_divisor`](@ref), [`word`](@ref),
-[`isless_lex`](@ref), [`isless_deglex`](@ref).
+The functions of the interface fall into three groups:
 
-Arguments that are simples accept any integer; simples are returned as `Int32`, lengths
-and counts as `Int`. For the user, a germ is also callable and gives its elements as
-[`GermElement`](@ref)s, written as words in the atoms: `G(1, 2, 1)`, `G("121")`, `G()`.
+- required for every germ: [`natoms`](@ref), `length(G, σ)` (a method of `Base.length`, which gives `ℓ(σ)`), [`product`](@ref), [`ldiv`](@ref), [`left_descents`](@ref), [`lcm_atom`](@ref) and [`opposite`](@ref);
+
+- required for a germ whose simples are all numbered (a tabulated germ), and optional otherwise: [`nsimples`](@ref), and the internal method `GarsideHomology._simple_numbers(G)`, which returns the range `Int32(0):Int32(nsimples(G) - 1)` and from which [`simples`](@ref) and [`elements`](@ref) are derived;
+
+- derived, with a generic method that a germ may replace: `one(G)`, `isone(G, σ)`, [`atoms`](@ref), [`is_left_divisor`](@ref), [`word`](@ref), [`isless_lex`](@ref) and [`isless_deglex`](@ref).
+
+The arguments that are simples accept any integer. Simples are returned as `Int32`, and lengths and counts as `Int`.
+
+A germ is callable, as in `G(1, 2, 1)`, `G("121")`, or `G()`. The germ elements are returned as [`GermElement`](@ref)s.
 """
 abstract type AbstractGerm <: AbstractMonoid end
 
-# ------------------------------------------------------------------------------------
-# Required functions
+# ------------------ #
+# Required functions #
+# ------------------ #
 
 """
     natoms(G::AbstractGerm) -> Int
 
-The number `N` of atoms of `G`; the atoms are the simples `1:N`.
+Returns the number `N` of atoms of `G`. The atoms are the simples `1:N`.
 """
 function natoms end
 
 """
     nsimples(G::AbstractGerm) -> Int
 
-The number of simples of `G`, identity included: a constant. Defined by every tabulated
-germ, whose simples are then `0:nsimples(G)-1`, and by a lazy germ only if it knows the
-number without enumerating the simples.
+Returns the number of simples of `G`, including the identity. This number is defined for every tabulated germ, whose simples are the elements of the range `0:nsimples(G)-1`. For a lazy germ, the number is defined only if the germ can determine it without enumerating the simples.
 """
 function nsimples end
 
-# The numbers of the simples of a germ whose simples are all numbered (a tabulated germ),
-# `Int32(0):Int32(nsimples(G) - 1)`: the internal method from which `simples(G)` and
-# `elements(G)` are derived, and through which the construction reads the simples. Never
-# defined by a lazy germ.
+# `_simple_numbers` returns the range `Int32(0):Int32(nsimples(G) - 1)` of the numbers of the simples of a tabulated germ. This is the internal method from which `simples(G)` and `elements(G)` are derived, and through which the simples are read. The function is never defined for a lazy germ.
 function _simple_numbers end
 
 """
-    product(G::AbstractGerm, s, t) -> Union{Int32, Nothing}
+    product(G::AbstractGerm, σ::Integer, τ::Integer) -> Union{Int32, Nothing}
 
-The simple `st` if the product of the simples `s` and `t` is simple, `nothing`
-otherwise. Where the product is known to exist, write `product(G, s, t)::Int32`: the
-assertion documents the invariant and checks it.
+Returns the simple `στ` if the product of the simples `σ` and `τ` is itself a simple, and `nothing` otherwise. When the product is known to exist, one can write `product(G, σ, τ)::Int32` to check that fact.
 """
 function product end
 
 """
-    ldiv(G::AbstractGerm, s, t) -> Union{Int32, Nothing}
+    ldiv(G::AbstractGerm, σ::Integer, τ::Integer) -> Union{Int32, Nothing}
 
-The simple `s \\ t`, that is the `u` such that `su = t`, if `s ≼ t`, `nothing`
-otherwise.
+If `σ ≼ τ`, returns the right complement `σ \\ τ` of `σ` in `τ`, that is, the simple `ω` such that `σω = τ`. Returns `nothing` otherwise (if `σ ⋠ τ`).
 """
 function ldiv end
 
 """
-    left_descents(G::AbstractGerm, s) -> AbstractSet{Int}
+    left_descents(G::AbstractGerm, σ::Integer) -> AbstractSet{Int}
 
-The atoms `a` such that `a ≼ s`, iterated in increasing order, with a fast `in`. The
-germs of GarsideHomology return a [`StaticBitSet`](@ref).
+Returns the set of atoms `α` such that `α ≼ σ` holds. The generic methods expect two properties of this set:
+- it is iterated in increasing order, so that its first element is the smallest atom that left-divides `σ` (used by [`word`](@ref) and [`isless_lex`](@ref));
+- its membership test `in` takes constant time (used by [`is_left_divisor`](@ref)).
+The germs of the package, of type [`TableGerm`](@ref) or [`CoxeterGerm`](@ref), return a [`StaticBitSet`](@ref), which has both properties; another type of germ can return, for instance, a `BitSet`.
 """
 function left_descents end
 
 """
-    lcm_atom(G::AbstractGerm, ω, a) -> NamedTuple{(:lcm, :complement), NTuple{2, Int32}}
+    lcm_atom(G::AbstractGerm, ω::Integer, α::Integer) -> NamedTuple{(:lcm, :complement), NTuple{2, Int32}}
 
-The right lcm `ω ∨ a` of the simple `ω` and the atom `a`, and its complement `τ`, such
-that `ωτ = ω ∨ a`: `(lcm = ω ∨ a, complement = τ)`, which destructures as
-`ωa, τ = lcm_atom(G, ω, a)`. If `a ≼ ω`, the result is `(lcm = ω, complement = 0)`.
+Returns the right lcm `ω ∨ α` of the simple `ω` and the atom `α`, together with the right complement `τ = ω \\ (ω ∨ α)`, that is, the simple `τ` such that `ωτ = ω ∨ α`. The result is the named tuple `(lcm = ω ∨ α, complement = τ)`; in the special case where `α ≼ ω` holds, the result is `(lcm = ω, complement = 0)`.
 """
 function lcm_atom end
 
 """
     opposite(G::AbstractGerm)
 
-The germ of the opposite monoid `Mᵒᵖ`: the same atoms, in the same order, and the
-reversed product, `s ·ᵒᵖ t = ts`. Its left divisibility is the right divisibility of
-`M`, its lcms are the left lcms of `M`. A tabulated opposite numbers its simples in its
-own canonical order, so that `opposite(opposite(G))` numbers them as `G`.
+Returns the germ of the opposite monoid `Mᵒᵖ`, which has the same atoms, in the same order, and the reversed product `x ·ᵒᵖ y = yx`. The left divisibility of `Mᵒᵖ` is the right divisibility of `M`, and its right complements and right lcms are the left complements and left lcms of `M`.
+- If the simples of `G` are all numbered, the result is a tabulated germ, numbered in the deglex order of `Mᵒᵖ` (the words of `Mᵒᵖ` are the reversed words of `M`). For a tabulated germ `G`, `opposite(opposite(G)) == G` holds.
+- For a lazy germ of a classical braid monoid, the result is a new lazy germ of the same monoid, since `B⁺(W)ᵒᵖ` is isomorphic to `B⁺(W)` by an isomorphism that fixes the atoms (the braid relations are palindromes).
 """
 function opposite end
 
-# ------------------------------------------------------------------------------------
-# Derived functions
+# ----------------- #
+# Derived functions #
+# ----------------- #
 
 """
     one(G::AbstractGerm) -> Int32
 
-The identity of `G`, the simple `0`.
+Returns the identity of (the monoid described by) `G`, which is the simple `0`.
 """
 Base.one(::AbstractGerm) = Int32(0)
 
 """
-    isone(G::AbstractGerm, s) -> Bool
+    isone(G::AbstractGerm, σ::Integer) -> Bool
 
-Whether the simple `s` is the identity.
+Tests whether the simple `σ` is the identity.
 """
-Base.isone(::AbstractGerm, s::Integer) = iszero(s)
+Base.isone(::AbstractGerm, σ::Integer) = iszero(σ)
 
 """
     atoms(G::AbstractGerm)
 
-The atoms of `G`, `Int32(1):Int32(natoms(G))`.
+Returns the atoms of `G`, as the range `Int32(1):Int32(natoms(G))`.
 """
 atoms(G::AbstractGerm) = Int32(1):Int32(natoms(G))
 
 """
-    is_left_divisor(G::AbstractGerm, s, t) -> Bool
+    is_left_divisor(G::AbstractGerm, σ::Integer, τ::Integer) -> Bool
 
-Whether `s ≼ t`. The generic method answers without division when `s` is the identity,
-equal to `t`, an atom (by [`left_descents`](@ref)) or not shorter than `t`, and
-otherwise asks [`ldiv`](@ref).
+Tests whether `σ ≼ τ` holds. The generic method calls [`ldiv`](@ref), unless one of the following cases applies: `σ` is the identity, `σ` is equal to `τ`, `σ` is an atom (it then uses [`left_descents`](@ref)), or `ℓ(σ)` is not smaller than `ℓ(τ)`.
 """
-function is_left_divisor(G::AbstractGerm, s::Integer, t::Integer)
-    iszero(s) && return true
-    s == t && return true
-    s <= natoms(G) && return Int(s) in left_descents(G, t)
-    length(G, s) < length(G, t) || return false
-    return ldiv(G, s, t) !== nothing
+function is_left_divisor(G::AbstractGerm, σ::Integer, τ::Integer)
+    iszero(σ) && return true
+    σ == τ && return true
+    σ <= natoms(G) && return Int(σ) in left_descents(G, τ)
+    length(G, σ) < length(G, τ) || return false
+    return ldiv(G, σ, τ) !== nothing
 end
 
 """
-    word(G::AbstractGerm, s) -> Vector{Int32}
+    word(G::AbstractGerm, σ::Integer) -> Vector{Int32}
 
-The smallest reduced word of the simple `s` in the atoms, for the lexicographic order:
-at each step, the smallest left descent. Empty for the identity.
+Returns the lexicographically smallest reduced word representing the simple `σ`. If `σ` is the identity, the result is the empty vector. Otherwise, the result is obtained by taking the smallest left descent `α` of `σ` (i.e. the smallest atom that left-divides `σ`), and then repeating the process on the right complement of `α` in `σ`, until the identity is reached.
 """
-function word(G::AbstractGerm, s::Integer)
-    n = length(G, s)
+function word(G::AbstractGerm, σ::Integer)
+    n = length(G, σ)
     w = Vector{Int32}(undef, n)
-    r = Int32(s)
+    τ = Int32(σ)
     for k in 1:n
-        D = left_descents(G, r)
-        isempty(D) && throw(ArgumentError("simple $r of length > 0 without left descent"))
+        D = left_descents(G, τ)
+        isempty(D) && throw(ArgumentError("simple $τ of length > 0 without left descent"))
         a = Int32(first(D))
         w[k] = a
-        r = ldiv(G, a, r)::Int32
+        τ = ldiv(G, a, τ)::Int32
     end
-    iszero(r) || throw(ArgumentError("length($s) = $n, but $n left divisions leave the simple $r"))
+    iszero(τ) || throw(ArgumentError("length($σ) = $n, but $n left divisions leave the simple $τ"))
     return w
 end
 
 """
-    isless_lex(G::AbstractGerm, s, t) -> Bool
+    isless_lex(G::AbstractGerm, σ::Integer, τ::Integer) -> Bool
 
-Whether the smallest word of `s` comes strictly before that of `t` in the lexicographic
-order, a prefix coming first. The generic method compares the words letter by letter,
-without allocating; a tabulated germ compares precomputed ranks.
+Tests whether `word(G, σ)` is lexicographically smaller than `word(G, τ)`. The generic method compares the words letter by letter, without allocating: it does not compute the whole words, only the left descents and the right complements until the result is reached.
+
+Tabulated germs precompute the lexicographic rank of the words `word(G, σ)`, for all simples `σ`, at construction: their specific `isless_lex` method just compares those ranks.
 """
-function isless_lex(G::AbstractGerm, s::Integer, t::Integer)
-    x, y = Int32(s), Int32(t)
+function isless_lex(G::AbstractGerm, σ::Integer, τ::Integer)
+    x, y = Int32(σ), Int32(τ)
     while true
         x == y && return false
         iszero(y) && return false
@@ -201,65 +182,60 @@ function isless_lex(G::AbstractGerm, s::Integer, t::Integer)
 end
 
 """
-    isless_deglex(G::AbstractGerm, s, t) -> Bool
+    isless_deglex(G::AbstractGerm, σ::Integer, τ::Integer) -> Bool
 
-Whether `s` comes strictly before `t` in the degree-lexicographic order: the shorter
-first, then by smallest words in the lexicographic order ([`isless_lex`](@ref)). It is
-the canonical order of the simples of a tabulated germ, whose method compares their
-numbers.
+Tests whether `word(G, σ)` is smaller for the degree-lexicographic (deglex) order than `word(G, τ)`: the deglex order first compares the lengths, and then uses the lexicographic order [`isless_lex`](@ref) on vectors of the same length.
+
+Tabulated germs number the simples in the deglex order at construction: their specific `isless_deglex` method just compares the integers representing the simples.
 """
-function isless_deglex(G::AbstractGerm, s::Integer, t::Integer)
-    ℓs, ℓt = length(G, s), length(G, t)
-    ℓs == ℓt || return ℓs < ℓt
-    return isless_lex(G, s, t)
+function isless_deglex(G::AbstractGerm, σ::Integer, τ::Integer)
+    ℓσ, ℓτ = length(G, σ), length(G, τ)
+    ℓσ == ℓτ || return ℓσ < ℓτ
+    return isless_lex(G, σ, τ)
 end
 
-# Whether concurrent queries are safe (the contract, Mutability): `true` only for a germ
-# documented as immutable; a lazy germ may update its memo during a query. The tests call
-# the methods of this trait, but the compiler replaces each call by its constant value, so
-# that the coverage never sees their lines.
+# _thread_safe(G) tells whether concurrent queries on G are safe: it is `true` only for a germ documented as immutable (see the method for TableGerm). Its methods are excluded from the coverage (COV_EXCL_LINE): the compiler replaces each call by its constant result, so that their lines are never counted as executed, although the tests use them.
 _thread_safe(::AbstractGerm) = false  # COV_EXCL_LINE
 
-# ------------------------------------------------------------------------------------
-# Entry point
+# ----------------------------------- #
+# Names of functions to compute germs #
+# ----------------------------------- #
+
+# Only the names of functions are declared here, so that they can be exported. The methods are added by the Chevie extension of the package.
 
 """
-    germ(M)
-    germ(W)
+    germ(M::BraidMonoid)
+    germ(M::DualBraidMonoid)
 
-The germ of the monoid `M`, of the type best suited to its size. Methods are added by
-the package extensions: with Chevie loaded, `M` may be a `BraidMonoid` of a finite
-Coxeter group or a `DualBraidMonoid` (of a Coxeter group, or of a well-generated
-irreducible complex reflection group), and the result is a [`TableGerm`](@ref) if the
-number of simples, computed from the degrees, is at most 5·10⁵. Above, a braid monoid
-gets a lazy [`CoxeterGerm`](@ref), and a dual braid monoid an `ArgumentError` (there is
-no lazy germ for them). `TableGerm(M)` forces the tabulation, `CoxeterGerm(cartan(W))`
-the lazy germ.
+Returns the germ of the monoid `M`.
 
-For a finite Coxeter group `W` of Chevie (`coxgroup`, `coxsym`, and the groups that `crg`
-builds as Coxeter groups, such as `crg(23)`, which is `coxgroup(:H, 3)`), `germ(W)` is the
-germ of its classical braid monoid, `germ(BraidMonoid(W))`; for another reflection group
-of Chevie (a `PermRootGroup`, such as `crg(4)`), an `ArgumentError`, the dual braid monoid
-being given by [`dual_germ`](@ref).
+The methods are defined by the Chevie extension of the package: `M` can be either the braid monoid of a finite irreducible Coxeter group, or the dual braid monoid of a finite irreducible Coxeter group or of a well-generated irreducible complex reflection group.
+
+The type of the computed germ depends on the number of simples:
+- if it is at most 5·10⁵, the result is a tabulated germ ([`TableGerm`](@ref));
+- otherwise, the result is a lazy germ ([`CoxeterGerm`](@ref)) for a braid monoid, and an `ArgumentError` for a dual braid monoid (lazy germs are not implemented yet for dual braid monoids).
+
+If the other type of germ is needed, `TableGerm(M)` always computes the tabulated germ for `M`, while `CoxeterGerm(cartan(W))` always gives the lazy germ of `BraidMonoid(W)`.
+
+    germ(W::FiniteCoxeterGroup)
+    germ(W::PermRootGroup)
+
+Returns the germ of the braid monoid of `W`, if `W` is encoded (in Chevie) as a finite Coxeter group, and throws an `ArgumentError` for another type of reflection group.
+
+The methods are defined by the Chevie extension of the package. They compute `germ(BraidMonoid(W))` if `W` is a Coxeter group built by the Chevie functions `coxgroup` or `coxsym`, or by the function `crg` with an argument that gives a Coxeter group (such as `crg(23)` for `coxgroup(:H, 3)`). For another reflection group of Chevie (a `PermRootGroup`, such as `crg(4)`), `germ(W)` throws an `ArgumentError`; one should compute the germ of the dual braid monoid of `W` instead, using [`dual_germ`](@ref).
 """
 function germ end
 
 """
-    dual_germ(W; c = 1:n)
+    dual_germ(W::ReflectionGroup; c = nothing)
 
-The germ of the dual braid monoid of the well-generated irreducible reflection group
-`W` for the Coxeter element `c`, given as a word in the generators of `W`. By default,
-`c` is their product in order, `1:n`, if it is a regular element of order h (Springer's
-criterion: its eigenspace for e^{2iπ/h} is a line outside the reflecting hyperplanes);
-otherwise, the first order of the generators that is, in the lexicographic order, with
-a message naming it (for G₂₉: `[1, 2, 4, 3]`); an `ArgumentError` if there is none. The
-germ depends on `c` up to isomorphism. The monoid itself is not built: for a real group (2 among the
-degrees), the simples are found by the criterion of Brady and Watt; for a complex group,
-by the Hurwitz orbit of a reduced decomposition of `c` ([`hurwitz_orbit`](@ref)).
-Methods are added by the package extensions (Chevie): `W` may be a finite Coxeter group
-(`coxgroup`) or a complex reflection group (`crg`). The same threshold as for
-[`germ`](@ref) applies. For a large complex group, building `DualBraidMonoid(W)` itself
-with Chevie takes minutes (about 4 for G₃₄), where `dual_germ(W)` takes a fraction of a
-second.
+Returns the germ of the dual braid monoid of a finite irreducible Coxeter group or of a well-generated irreducible complex reflection group `W`, for the Coxeter element `c` given as a word in the generators of `W`.
+
+The methods are added by the Chevie extension of the package: with Chevie loaded, `W` may be a finite Coxeter group (`coxgroup`) or a complex reflection group (`crg`). The same threshold as for [`germ`](@ref) applies.
+
+The germ depends on `c` only up to isomorphism. By default (if `c = nothing`), the Coxeter element `c` is chosen as follows: the words obtained by taking the product of one copy of each generator of `W` are investigated, by increasing order for the lexicographic order (thus starting from `1:n` if `n` is the number of generators). The first product that is a Coxeter element is taken for `c` (to recognise such a `c`, we use Springer's criterion: `c` is a Coxeter element if, and only if, it is a regular element whose order is the Coxeter number ``h`` of `W`). For most of the tested groups `W`, the value `c = 1:n` is a Coxeter element; if another value is taken for `c`, a message displays it (e.g. `[1, 2, 4, 3]` for G₂₉); if no Coxeter element is found, an `ArgumentError` is thrown.
+
+The dual braid monoid itself is not built by `dual_germ`: if `W` is a real reflection group, the simples of the dual braid monoid are found by the criterion of Brady and Watt; if `W` is a complex reflection group, they are found by computing the Hurwitz orbit of a reduced decomposition of `c` (see [`hurwitz_orbit`](@ref)). This leads to significant speedups for large complex reflection groups, for which computing the dual braid monoid in Chevie can be long (e.g. about 4 minutes for G₃₄), while `dual_germ(W)` takes a fraction of a second.
+
 """
 function dual_germ end

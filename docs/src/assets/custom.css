@@ -1,0 +1,14 @@
+/* Hide the list of headings of the current page in the sidebar */
+#documenter .docs-sidebar .docs-menu ul.internal {
+  display: none;
+}
+/* Spacing between a paragraph and a list that follows it (0.25em instead of 1em) */
+.content p:not(:last-child):has(+ ul, + ol) {
+  margin-bottom: 0.25em;
+}
+.content p + ul,
+.content p + ol,
+.content li > p + ul,
+.content li > p + ol {
+  margin-top: 0.25em;
+}

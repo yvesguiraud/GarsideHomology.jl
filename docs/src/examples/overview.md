@@ -1,31 +1,35 @@
-# Examples
+# Overview
 
 ```@meta
 CurrentModule = GarsideHomology
 ```
 
-These pages gather what the package computes for now on the braid groups of reflection groups: the homology with trivial coefficients ℤ and with the sign module ℤε, in which the braid reflections act by −1, and the numbers of cells of the reduced lcm resolutions. They will be completed as the computations progress.
+The Examples section gathers the results obtained so far on the homology of spherical Artin groups and some complex braid groups:
+- [Spherical Artin groups](spherical.md): the braid groups of the irreducible finite Coxeter groups, up to rank ``10`` or ``12`` depending on the type.
+- [Exceptional complex braid groups](exceptional.md): the 26 well-generated exceptional groups.
+- [Imprimitive complex braid groups](imprimitive.md): the groups ``G(m, m, n)`` and ``G(m, 1, n)``, for ``3 ≤ n ≤ 8`` and some ``3 ≤ m ≤ 30``.
 
-## How the values are obtained
+For each group, we give its homology with coefficients in the trivial module (``ℤ``) and into the sign module (``ℤ_ε``), together with the number of cells of the reduced lcm resolution in every degree. The tables will be completed as computations progress (see below).
 
-For each group, the reduced lcm resolution of a Garside monoid of the braid group, then its certificate and its homology with ℤ and ℤε, the elementary divisors being computed by [SparseElementaryDivisors.jl](https://github.com/yvesguiraud/SparseElementaryDivisors.jl). The monoid is the dual braid monoid B*(W), for the Coxeter element chosen by default, and also the classical braid monoid B⁺(W) for the real groups.
+The page [Comparing lcm orderings](orderings.md) shows, on an example, the difference between the Dehornoy–Lafont resolution and the reduced lcm resolution.
 
-The values are those of the files `test/data/expected/*.toml` of the [repository](https://github.com/yvesguiraud/GarsideHomology.jl). The long tests of the package recompute them (environment variable `GARSIDE_HOMOLOGY_LONG_TESTS`), and the tables of these pages are generated from these files at each build of the site. The groups are written torsion first, as in the tables of Garnier, and `?` marks a value not computed yet.
+## Experimental protocol
 
-The numbers of cells are those of the reduced lcm resolution of B*(W) in each degree. In all these cases, this resolution is minimal, so that these numbers do not depend on the choices of the construction.
+For each group, the package function [`lcm_resolution`](@ref) is used to obtain the reduced lcm resolution of a Garside submonoid: the classical braid monoid for spherical Artin groups, and the dual braid monoid for all cases. Then the resolution is tensored with the module of coefficients (``ℤ`` or ``ℤ_ε``). Finally, the function [`homology`](@ref) calls [SparseElementaryDivisors.jl](https://github.com/yvesguiraud/SparseElementaryDivisors.jl) to obtain the elementary divisors of the differentials, and deduces the homology groups.
 
-## The pages
+The values are stored in the files `test/data/expected/*.toml` of the [repository](https://github.com/yvesguiraud/GarsideHomology.jl). The long tests of the package recompute them (using the environment variable `GARSIDE_HOMOLOGY_LONG_TESTS`). The tables of the pages are generated from these files at each build of the site.
 
-- [Exceptional braid groups](exceptional.md): the 26 well-generated exceptional groups.
-- [Spherical Artin groups](spherical.md): the braid groups of the finite Coxeter groups.
-- [Imprimitive braid groups](imprimitive.md): the groups G(m, m, n) and G(m, 1, n).
+## To be computed
 
-## Not computed yet
+For the following groups, the package is not yet able to compute the lcm resolution:
+- the eight exceptional complex braid groups that are not well-generated: ``G₇``, ``G₁₁``, ``G₁₂``, ``G₁₃``, ``G₁₅``, ``G₁₉``, ``G₂₂``, and ``G₃₁``;
+- the imprimitive group with too many roots for the current implementation: ``G(29, 29, 7)``.
 
-With ℤε, the coefficients of the elimination outgrow `Int128`, the largest integer type used in these computations, for G₃₇ (see [Exceptional braid groups](exceptional.md)) and for:
+For several groups, the lcm resolution and the homology with trivial coefficients can be computed, but not the homology with coefficients in the sign module. This is due to coefficients appearing in the matrices during elimination that outgrow the largest integer type used for now (`Int128`). The concerned groups are:
+- the complex braid group of type ``G₃₇`` (its homology with coefficients in ``ℤ_ε`` was still computed, but using Magma);
+- the following imprimitive complex braid groups:
+  - ``G(29, 29, 6)``,
+  - ``G(m, m, 7)`` for ``m ∈ {7, …, 28}`` and ``m = 30``,
+  - ``G(m, m, 8)`` for ``m ∈ {3, …, 7}``.
 
-```@eval
-Main.ExamplesTables.imprimitive_unknown()
-```
-
-Not computed yet either: the eight exceptional groups that are not well-generated, the imprimitive groups beyond the ranges of [Imprimitive braid groups](imprimitive.md), and the homology with coefficients in the Laurent polynomials k[t, t⁻¹], in which the braid reflections act by t.
+Finally, an objective is to extend the possible coefficients to include the module of Laurent polynomials ``k[t, t⁻¹]``, where the braid reflections act by ``t``.

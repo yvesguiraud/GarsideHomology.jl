@@ -1,58 +1,55 @@
 """
     GarsideHomology
 
-Small free resolutions of Garside monoids and their homology.
+Computation of small free resolutions and homology of Garside monoids.
 
-GarsideHomology computes the reduced lcm resolution of a Garside monoid, a variant of the
-Dehornoy–Lafont resolution with far fewer cells, and the homology of the
-corresponding groups with various coefficients.
+GarsideHomology computes lcm resolutions of Garside monoids, a generalisation of the resolution of Dehornoy and Lafont, including the *reduced* lcm resolution, which contains fewer cells than the original construction. From such a resolution, GarsideHomology computes the homology of the monoid, which is that of its enveloping group, with coefficients in a module of rank one (for now, the trivial module `ℤ` and the sign module `ℤε`).
 
-This version is a package skeleton: the layers (germs, orderings, cell tree,
-projection, resolution and certificates, modules, complexes) are added step by step.
-Present so far: the generic layer of complexes, `GarsideHomology.Complexes`, whose public names
-are re-exported, the interface of germs ([`AbstractGerm`](@ref)), tabulated and lazy
-germs ([`TableGerm`](@ref), [`CoxeterGerm`](@ref)), the orderings
-([`LCMOrdering`](@ref)), the tree of the cells ([`CellTree`](@ref)), the projection
-onto the cells ([`LCMProjectionData`](@ref)) and the lcm resolution
-([`lcm_resolution`](@ref), [`LCMResolution`](@ref)), with its snapshots
-([`write_snapshot`](@ref)) and its certificate ([`certify`](@ref)), the modules of
-coefficients ([`TrivialModule`](@ref), [`SignModule`](@ref)) and the tensor products by
-them ([`tensor_product`](@ref), `homology(R, M)`), in which a ring stands for its trivial
-module ([`ℤ`](@ref): `homology(R, ℤ)`, `ℤ ⊗ R ⊗ ℤ`; [`ℤε`](@ref) for the sign module). The
-elements of a germ are shown to the user as words in the atoms ([`GermElement`](@ref):
-`G(1, 2, 1)`, `G("121")`), with the settings of the display of [`Notation`](@ref).
+The complete computation goes through the following steps:
+
+1. Construction of a germ (see [`AbstractGerm`](@ref)), containing the simples of the monoid and their partial product. If Chevie is loaded:
+   - the function [`germ`](@ref) builds the germ of the classical braid monoid ``B⁺(W)`` of a finite Coxeter group ``W``;
+   - the function [`dual_germ`](@ref) builds the germ of the dual braid monoid ``B^*(W)`` of a finite Coxeter group or of a well-generated complex reflection group ``W``.
+
+1. Selection of an ordering (see [`LCMOrdering`](@ref)), fixing the generating cells of the resolution. Two orderings are predefined:
+   - the trivial ordering ([`TrivialPreorder`](@ref)), yielding the generating cells of the Dehornoy–Lafont resolution;
+   - the complement deglex ordering ([`ComplementDeglex`](@ref), the default), yielding the generating cells of the reduced lcm resolution.
+
+1. Construction of the lcm resolution by the function [`lcm_resolution`](@ref). The resolution is described as a chain complex of free bimodules, whose bases are made of generating cells ([`Cell`](@ref)). The function [`certify`](@ref) checks that the result is indeed a complex, together with other properties.
+
+1. Computation of the homology by the function [`homology`](@ref), as in `homology(P, X)`, where `X` is one of the following modules:
+   - the trivial module `ℤ`, where each atom ``α`` acts trivially, i.e. ``α·1 = 1``;
+   - the sign module `ℤε`, where each atom ``α`` acts by ``α·1 = -1``.
 """
 module GarsideHomology
 
-# Generic layer of free modules and chain complexes. It must not depend on anything
-# else in GarsideHomology, so that it can later become a package of its own.
+# Free modules and chain complexes
+# Should evolve into an autonomous package (must not depend on anything else in the package)
 include("complexes/Complexes.jl")
 using .Complexes
 using .Complexes: rank, basis, MonoidAlgebra, AbstractMonoid, AbstractModule, AbstractChainComplex, GradedBasis,
                   BasedFreeModuleElement, Differential
 using SparseArrays: nnz, nzrange, rowvals, nonzeros
+
+# AbstractAlgebra
 import AbstractAlgebra
 using AbstractAlgebra: ZZ
 
 """
     ℤ
 
-The ring of integers of AbstractAlgebra, that of the coefficients of the resolutions, under
-a name of its own: the same object as `GarsideHomology.ZZ`. A ring stands for its trivial
-module: `homology(R, ℤ)`, `ℤ ⊗ R ⊗ ℤ`. Typed `\\bbZ` then Tab, in the Julia REPL and in the
-editors that know Julia (VS Code, Jupyter, Pluto, the Julia modes of Emacs and Vim).
+The ring of integers of AbstractAlgebra, used for the coefficients of the resolutions; it is the same object as `GarsideHomology.ZZ`. The ring can be used to denote the trivial module, as in `homology(P, ℤ)` and `ℤ ⊗ P ⊗ ℤ`. The name is typed `\\bbZ` then Tab in the Julia REPL and in the editors that know Julia (VS Code, Jupyter, Pluto, the Julia modes of Emacs and Vim).
 
-`ZZ` is public but not exported: Nemo, Hecke and Oscar export a `ZZ` of their own, another
-object, and exporting ours would make `ZZ` ambiguous, hence unusable, for their users. To
-write `ZZ`, import it: `using GarsideHomology: ZZ` (rather than `GarsideHomology.ZZ` at
-each use).
+The name `ZZ` is public but not exported: Nemo, Hecke and Oscar export a `ZZ` of their own, which is another object. To write `ZZ`, import it with `using GarsideHomology: ZZ`, or write `GarsideHomology.ZZ` at each use.
 """
 const ℤ = AbstractAlgebra.ZZ
+
+# Tools
 import SHA
 import CodecZlib
 using CodecZlib: GzipCompressorStream
 
-# Germs: numbering of the simples, partial product, divisions, descents, lcms.
+# Germs: numbering of the simples, their partial product, divisions, descents, and lcms
 include("germs/bitsets.jl")
 include("germs/interface.jl")
 include("germs/table.jl")
@@ -62,28 +59,27 @@ include("germs/elements.jl")
 include("germs/verify.jl")
 include("germs/isomorphism.jl")
 
-# Orderings (the preorders on the lcms that fix the cells and their matching) and
-# the tree of the cells.
+# Orderings (the preorders on the lcms fixing the generating cells) and the tree of the generating cells
 include("cells/orderings.jl")
 include("cells/tree.jl")
 include("cells/cell.jl")
 include("cells/chains.jl")
 include("cells/projection.jl")
 
-# The lcm resolution, a chain complex of free bimodules.
+# The lcm resolution (a chain complex of free bimodules)
 include("resolution.jl")
 
-# Lines of the snapshots (format version 1).
+# Lines of the snapshots (format version 1)
 include("snapshots.jl")
 
-# Certificates of the resolutions: correctness, minimality, linearity.
+# Certificates of the resolutions: correctness, minimality, linearity
 include("certificates.jl")
 
-# Modules of coefficients and tensor products over the monoid algebra.
+# Modules of coefficients and tensor products over the monoid algebra
 include("modules/monoid_modules.jl")
 include("modules/tensor.jl")
 
-# Public interface of the complexes layer (kept equal to its export list by the tests).
+# Public interface of the complexes submodule
 export BasedFreeModule, LabelledSparseMatrix, ChainComplex
 export FinitelyGeneratedModule, FinitelyGeneratedAbelianGroup
 export FinitelyGeneratedGradedModule, FinitelyGeneratedGradedAbelianGroup
@@ -91,76 +87,53 @@ export labels, differential, extend_scalars, torsion, is_square_zero
 export homology, collapsible_pairs
 export base_ring, nrows, ncols
 export Notation, set_notation!, notation
-# Public, not exported: Chevie exports its own `rank` and `basis` (see Complexes.jl),
-# Oscar a type MonoidAlgebra of its own (J1.e, M5); GradedBasis, BasedFreeModuleElement and
-# Differential, the types of basis(C), of M(x) and of differential(C), are obtained without
-# being named (J1.h).
 public rank, basis, MonoidAlgebra, GradedBasis, BasedFreeModuleElement, Differential
 
-# Interface of germs. Exported: the names an ordinary user types. Public only: the
-# vocabulary of germs and of the construction, and the names exported elsewhere
-# (`product` and `atoms` by Oscar, `word` by Chevie and Oscar).
+# Public interface of germs
 export natoms, nsimples, simples, opposite, germ, dual_germ
 public AbstractGerm, StaticBitSet
-# The elements of a germ for the user (J1.h): public, since one gets them by calling the
-# germ (G(1, 2, 1), G("121")) or from simples(G); elements is exported by PermGroups (hence
-# Chevie), FiniteFields, Hecke and Oscar (with Chevie, the extension adds a method to its
-# elements).
 public GermElement, elements
 public product, ldiv, left_descents, lcm_atom, atoms, is_left_divisor, word, isless_lex, isless_deglex
 public TableGerm, tabulate, hurwitz_orbit, CoxeterGerm, nnumbered, verify, count_multichains, GermFingerprint, fingerprint
-# Tool of the developer, public only (is_isomorphic and isomorphism are exported by
-# AbstractAlgebra, Hecke and Oscar).
 public germ_isomorphism
 
-# Orderings. Exported: what a user types to choose a resolution. Public only: the
-# vocabulary for writing a new preorder, and the tools of the developer.
+# Public interface of orderings
 export LCMOrdering, ComplementDeglex, TrivialPreorder, FunctionPreorder
 public AbstractLCMPreorder, precedes, extends_divisibility
 
-# Tree of the cells: a tool of the construction, public but not exported, except ncells,
-# which also counts the cells of a resolution (J1.g). Accessors with the prefix cell_, since
-# weight and degree are exported by Oscar, AbstractAlgebra, Chevie. The cells for the user
-# (J1.h): Cell, public, obtained from the bases or by P("2|12"); cell_weight, cell_degree and
-# atom_sequence, exported, since they also read a Cell.
-export ncells, cell_weight, cell_degree, atom_sequence
-public CellTree, Cell, cell_range, cell_letter, cell_atom
+# Public interface of generating cells
+export Cell, ncells, cell_weight, cell_degree, atom_sequence
+public CellTree, cell_range, cell_letter, cell_atom
 public cell_children, admissible_atoms, bar_form
-
-# Projection onto the cells (provisional names, before the theory of the article).
 public ChainTree, BimoduleTerm, LCMProjectionData, lcm_splitting, lcm_projection!, lcm_boundary
 
-# The lcm resolution, its snapshots and its certificate.
+# Public interface of the lcm resolutions
 export lcm_resolution, certify
 public LCMResolution, CellBasis, cell_tree, write_snapshot
 public ResolutionCertificate, is_correct, is_minimal, is_linear
 
-# Modules of coefficients. Exported: the modules a user types, and ℤ, which stands for the
-# trivial module. Public only: the abstract type, and the tensor products (tensor_product is
-# exported by Hecke and Oscar, ⊗ by Hecke, Oscar and Chevie): write `using GarsideHomology: ⊗`
-# for the notation, which wins over the exports of those packages; with Chevie loaded, its ⊗
-# also tensors our complexes (package extension).
+# Public interface of coefficients
 export TrivialModule, SignModule, ℤ, ℤε, ℤϵ
 public AbstractMonoidModule, tensor_product, ⊗
-# The ring of integers of AbstractAlgebra, the same object as ℤ: public, not exported, since
-# Nemo, Hecke and Oscar export a ZZ of their own, another object.
 public ZZ
 
-# ------------------------------------------------------------------------------------
-# Precompilation of the first calls (J1.g, task g4): tabulated germs with at most 64 atoms
-# and with more (one or two words of 64 bits for the sets of atoms, the second case being
-# that of the large groups, B*(E₈) and G₃₄ to G₃₇), and a lazy germ; their resolutions for
-# the two orderings, their certificates and their homology with trivial and sign
-# coefficients, so that the first computation of a session does not pay for compiling the
-# whole pipeline. Run at precompilation by PrecompileTools.
+# --------------------------------------- #
+# Precompilation (run by PrecompileTools) #
+# --------------------------------------- #
+
+# The compiled code depends on the type of the germ: for a tabulated germ, on the number of 64-bit words used for its set of atoms (one word up to 64 atoms, two up to 128, as for B*(E₈) and its 120 atoms); for a lazy germ, it depends on its rank.
+# The workload uses one small germ of each of three types:
+#- B*(A₂): tabulated germ, 3 atoms (one word);
+#- B*(I₂(65)): tabulated germ, 65 atoms (two words);
+#- B⁺(A₃): lazy germ (rank 3).
+# For each germ, the following are computed: the resolutions for the two predefined orderings, the certificates and the homology with trivial and sign coefficients, then the readings and displays of elements.
+# The code for germs of other types is compiled at the first call: tabulated germs with more than 128 atoms (such as some G(m, m, n)), and lazy germs of another rank (such as B⁺(E₈)).
 using PrecompileTools: @setup_workload, @compile_workload
 
-# COV_EXCL_START: run only while the package is precompiled, never in the tests; a failure
-# makes the precompilation, hence every task of the CI, fail (J1.g, task g3).
+# COV_EXCL_START: run only while the package is precompiled, never in the tests (a failure
+# makes the precompilation, hence every task of the CI, fail)
 
-# The germ of the dual braid monoid of I₂(m), tabulated from its right covers: rows, the
-# atoms r₀, …, r_{m-1} (the reflections, simples 2 to m + 1); columns, the simples 1, the
-# reflections and the Coxeter element c (simple m + 2); 1 · rₖ = rₖ and rₖ · rₖ₊₁ = c.
+# Computation of the germ of the dual braid monoid B*(I₂(m)), tabulated from its right covers (Chevie is not loaded, so the dual braid monoid cannot be computed)
 function _dual_dihedral_germ(m::Integer)
     covers = zeros(Int, m, m + 2)
     for k in 0:(m - 1)
@@ -171,7 +144,7 @@ function _dual_dihedral_germ(m::Integer)
 end
 
 function _precompile_workload()
-    # B*(A₂) and B*(I₂(65)), tabulated (65 atoms take two words), and B⁺(A₃), lazy.
+    # B*(A₂), B*(I₂(65)), B⁺(A₃)
     germs = (_dual_dihedral_germ(3), _dual_dihedral_germ(65), CoxeterGerm([2 -1 0; -1 2 -1; 0 -1 2]))
     for G in germs, ordering in (LCMOrdering(), LCMOrdering(TrivialPreorder()))
         R = lcm_resolution(G, ordering)
@@ -180,13 +153,13 @@ function _precompile_workload()
         homology(R, SignModule())
         ncells(R)
     end
-    # The elements, displays and readings of J1.h, on B*(A₂) and B*(I₂(65)).
+    # The elements, their displays and their readings, for B*(A₂) and B*(I₂(65)).
     for G in germs[1:2]
         R = lcm_resolution(G)
         d = differential(R)
         x = basis(R[last(range(R))])[1]
         v = d(x)
-        R(string(v)), R(string(x)), G(string(G(1))), extend_scalars(R)(string(x))
+        R(string(v)), R(string(x)), Cell(R, string(x)), G(string(G(1))), extend_scalars(R)(string(x))
         sprint(show, MIME"text/plain"(), R; context = :limit => true)
         sprint(show, MIME"text/plain"(), R)
         sprint(show, MIME"text/plain"(), basis(R); context = :limit => true)
@@ -199,6 +172,7 @@ end
 @setup_workload begin
     @compile_workload _precompile_workload()
 end
+
 # COV_EXCL_STOP
 
 end # module GarsideHomology
