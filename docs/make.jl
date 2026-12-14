@@ -58,7 +58,7 @@ makedocs(;
         ],
         "Reference manual" => [
             "Overview" => "reference_manual/overview.md",
-            "Germs" => "reference_manual/germs.md",
+            "Garside germs" => "reference_manual/germs.md",
             "Generating cells" => "reference_manual/cells.md",
             "Orderings" => "reference_manual/orderings.md",
             "Resolutions" => "reference_manual/resolutions.md",

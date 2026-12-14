@@ -1,10 +1,10 @@
-# Germs
+# Garside germs
 
 ```@meta
 CurrentModule = GarsideHomology
 ```
 
-A germ contains the simples of a Garside monoid, numbered by integers, and operations on them. For simples ``σ`` and ``τ`` and an atom ``α``, the germ gives:
+A (Garside) germ contains the simples of a Garside monoid, numbered by integers, and operations on them. For simples ``σ`` and ``τ`` and an atom ``α``, the germ gives:
 - the product ``στ``, when it is a simple;
 - the right complement ``σ \backslash τ`` when ``σ ≼ τ``, that is, the simple ``ω`` such that ``σω = τ``;
 - the right least common multiple (right lcm) ``σ ∨ α``.
@@ -17,7 +17,7 @@ Exported names: `natoms`, `nsimples`, `simples`, `opposite`, `germ`, `dual_germ`
 
 With Chevie loaded, `word` and `elements` can be written without qualification, since the extension adds methods to the corresponding functions of Chevie.
 
-## Types
+## Types for germs and their elements
 
 ```@docs
 AbstractGerm
@@ -26,7 +26,7 @@ CoxeterGerm
 GermElement
 ```
 
-## Construction
+## Construction of germs
 
 ```@docs
 germ
@@ -34,7 +34,7 @@ dual_germ
 opposite
 ```
 
-## Interface
+## Interface for germs
 
 ```@docs
 natoms
@@ -44,6 +44,11 @@ elements
 Base.one
 Base.isone
 atoms
+```
+
+# Operations and relations on simples
+
+```@docs
 product
 ldiv
 is_left_divisor
@@ -54,13 +59,7 @@ isless_lex
 isless_deglex
 ```
 
-## À ranger
-
-```@docs
-hurwitz_orbit
-```
-
-## Checks
+## Technical functions on germs
 
 ```@docs
 verify
@@ -68,11 +67,7 @@ count_multichains
 GermFingerprint
 fingerprint
 germ_isomorphism
-```
-
-## For developers
-
-```@docs
+hurwitz_orbit
 StaticBitSet
 tabulate
 nnumbered

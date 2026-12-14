@@ -1,22 +1,33 @@
-# Lazy germs of the classical braid monoids B⁺(W) of the finite crystallographic Coxeter
-# groups, computed on the root system.
+##########################################
+# Lazy germs for classical braid monoids #
+##########################################
 
 """
     CoxeterGerm{n} <: AbstractGerm
+
+The concrete type of lazy germs for classical braid monoids ``B⁺(W)`` of finite crystallographic Coxeter groups ``W`` of rank `n`. This type of germs is used for monoids whose number of simples is too large to compute them all, while the construction of the lcm resolutions requires only a fraction of them. For example, ``B⁺(E₈)`` has 696 729 600 simples, but the computation of its reduced lcm resolution encounters less than a tenth of them.
+
     CoxeterGerm(C::AbstractMatrix{<:Integer})
 
-The germ of the classical braid monoid B⁺(W) of the finite Coxeter group W of rank `n` given by its integral Cartan matrix `C` (crystallographic types); the simples are the elements of W.
+Returns the germ of ``B⁺(W)``, computed from the integral Cartan matrix `C` of a finite crystallographic Coxeter group ``W``.
 
-The germ is lazy, for the large groups that cannot be tabulated, such as E₈, which has 696 729 600 simples, of which the construction of the resolution meets less than a tenth. Its simples are numbered as they are met: the identity is `0`, the atoms are `1:n` in the order of the rows of `C`, and the other simples follow in the order of the queries, which is not canonical.
+The simples are the elements of ``W``, and they are numbered progressively during computation: the identity is `0`, the atoms are `1:n` in the order of the rows of `C`, and the other simples follow in the order of the queries, which is not canonical.
 
-An element w is identified by its key, the indices of the roots w(α₁), …, w(αₙ), with the convention of Chevie for the product (`σ·τ` acts as σ then τ on the indices of the roots). For each simple met, only its key and its length are kept. The left descents are read on the key, and the other operations are computed with the coordinates of the roots in the basis of the simple roots. The lcms with the atoms are memorised. A query numbers only the simple it returns: divisions, words and lexicographic comparisons follow the smallest words on the keys, without numbering the intermediate quotients.
+At construction, the germ computes and numbers all the roots once and for all: the positive roots, starting from the simple roots and proceeding by increasing height, and then their opposites. The simple roots form a basis of the space on which ``W`` acts canonically, and the image of a simple root under the action of an element of ``W`` is also a simple root. Thus, each simple ``w ∈ W`` is entirely described by its *key*: the tuple ``(k₁, …, kₙ)``, where ``kᵢ = i^w`` is the index of the image of the ``i^{\\text{th}}`` simple root under the action of ``w``.
 
-Some functions of the interface behave as follows:
-- [`nsimples`](@ref) is |W|, computed from the exponents (Kostant: heights of the positive roots);
-- [`nnumbered`](@ref) is the number of simples numbered so far;
-- [`simples`](@ref) is not defined.
+The operations are computed on the keys of the simples:
+- an atom ``αᵢ`` left-divides ``w`` if, and only if, the ``i``-th root of the key of ``w`` is negative;
+- the length of ``w`` is the number of positive roots that ``w`` sends to negative roots;
+- the products and divisions by an atom use the coordinates of the roots in the basis of the simple roots.
 
-A query may number new simples, so that a `CoxeterGerm` must not be queried from several threads at once. Two `CoxeterGerm`s are equal only if they are identical, since their numberings depend on the history of their queries. The matrix `C` and its transpose give the same germ, since the Weyl groups of dual root systems are the same Coxeter group.
+For each simple numbered, the germ keeps only its key and its length. Divisions, words and lexicographic comparisons remove the smallest left descent one at a time, without numbering the intermediate elements. The lcms with the atoms are computed by the recursion of Garside theory (which numbers the new simples encountered), and they are memorised.
+
+Some functions of the germ interface behave as follows:
+- [`nsimples`](@ref) is the order of ``W``, computed without enumerating ``W``: ``|W| = ∏ (eᵢ + 1)``, where the exponents ``eᵢ`` of the irreducible components are deduced from the heights of the positive roots (by a theorem of Kostant, the number of exponents that are at least ``k`` is the number of positive roots of height ``k``);
+- [`nnumbered`](@ref) is the number of simples that have been numbered so far;
+- [`simples`](@ref), the list of all simples, is not defined.
+
+A query on the germ may lead to new simples being numbered: a `CoxeterGerm` must not be queried from several threads at once. Two `CoxeterGerm`s are equal only if they are identical, since their numberings depend on the history of their queries. The matrix `C` and its transpose give germs of the same monoid, since the Weyl groups of dual root systems are equal.
 """
 struct CoxeterGerm{n} <: AbstractGerm
     cartan::Matrix{Int}
