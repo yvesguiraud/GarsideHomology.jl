@@ -84,7 +84,7 @@ const _M_SA = GarsideHomology.Complexes.SparseArrays
         C = lcm_resolution(dual_germ(Chevie.crg(4)))
         @test natoms(cell_tree(C).germ) == 3 && nsimples(cell_tree(C).germ) == 5
         @test homology(C, T) == trivial3 && homology(C, S) == sign3
-        # The germ of the monoid of Chevie (another numbering): the same homology.
+        # The germ of the monoid of Chevie (other indices): the same homology.
         D = lcm_resolution(germ(Chevie.DualBraidMonoid(Chevie.crg(4))))
         @test homology(D, T) == trivial3 && homology(D, S) == sign3
     end

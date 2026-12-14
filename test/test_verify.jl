@@ -11,7 +11,7 @@ using Test
 altered(T::GarsideHomology.TableGerm{K}; lcms = T.atom_lcms, descents = T.descents, lengths = T.lengths) where {K} =
     GarsideHomology.TableGerm{K}(T.natoms, lengths, descents, T.right_covers, T.left_quotients, lcms, T.lex_ranks)
 
-# The same germ with its atoms renumbered: atom a of the result is atom π[a] of T.
+# The same germ with its atoms permuted: atom a of the result is atom π[a] of T.
 function permute_atoms(T, π)
     n, N = nsimples(T), natoms(T)
     R = zeros(Int32, N, n)

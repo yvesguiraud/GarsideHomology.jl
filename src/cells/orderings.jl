@@ -129,7 +129,7 @@ end
 # Compatibility with divisibility (a tool of the developer)
 
 """
-    extends_divisibility(P::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_numbers(G)) -> Bool
+    extends_divisibility(P::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_indices(G)) -> Bool
 
 Whether the preorder `P` is compatible with divisibility at each simple `ω` of `ωs` (by default, all the simples of `G`), that is: for all atoms `a` and `b` that do not divide `ω`, if `ω ∨ a` strictly divides `ω ∨ b`, then `ω ∨ a` precedes `ω ∨ b`.
 
@@ -137,7 +137,7 @@ An ordering whose preorder is compatible keeps exactly one atom for each minimal
 
 The test works by brute force, with `N²` comparisons for each simple (`N` atoms); it is a tool of the developer. For a lazy germ, which does not list its simples, the simples must be given as `ωs`.
 """
-function extends_divisibility(P::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_numbers(G))
+function extends_divisibility(P::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_indices(G))
     N = natoms(G)
     for ω in ωs
         D = left_descents(G, ω)

@@ -1,11 +1,11 @@
 # The cells for the user: a cell of the tree, written in bar form x₁|⋯|xₙ, read as the
 # sequence of its letters, and found again from its letters or its written form. The tree
-# keeps its numbers (Int32); only what is handed to the user is wrapped.
+# keeps its indices (Int32); only what is handed to the user is wrapped.
 
 """
     Cell
 
-A cell of an lcm resolution, for the user. It holds the tree of the cells ([`CellTree`](@ref)) and the number of the cell in this tree.
+A cell of an lcm resolution, for the user. It holds the tree of the cells ([`CellTree`](@ref)) and the index of the cell in this tree.
 
 A cell is written in bar form, `x₁|⋯|xₙ`, where the letters are written as words in the atoms ([`GermElement`](@ref)), and the cell of degree 0 is written `e`; the display follows the settings of [`Notation`](@ref). For instance, `2|12` is a cell of degree 2 of the reduced resolution of B⁺(A₂).
 
@@ -99,7 +99,7 @@ Base.show(io::IO, c::Cell) = _write_cell(io, _CellWriter(c.tree, notation(io)), 
 # ------------------------------------------------------------------------------------
 # Finding a cell from its letters or its bar form
 
-# The cell of T whose letters are `letters` (numbers of simples), found by descending the
+# The cell of T whose letters are `letters` (indices of simples), found by descending the
 # tree: the children of a cell have distinct letters, since an atom whose lcm with the
 # weight is that of an elder sibling is not kept. `context` names the request in the message.
 function _cell_of_letters(T::CellTree, letters, context::AbstractString)

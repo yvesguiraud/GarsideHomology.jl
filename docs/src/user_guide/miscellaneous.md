@@ -41,7 +41,7 @@ Some names are shared with Chevie, but the extension GarsideHomologyChevieExt ad
 
 - The Chevie extension of GarsideHomology stores the images of the roots with 16-bit integers: it cannot, for the moment, use the recent possibility offered by Chevie v0.1.16 to build complex reflection groups with larger integers. Thus, groups with more than 32 767 roots, such as ``G(29, 29, 7)`` and its 35 322 roots, are out of reach until a later version.
 - A tabulated germ ([`TableGerm`](@ref)) takes about 16 bytes per simple and per atom (49 MB for ``B^*(E₈)``). Above 5·10⁵ simples, the function `germ` gives a lazy germ for a classical braid monoid, but `dual_germ` throws an `ArgumentError` for the moment (this should change in a future version).
-- A lazy germ ([`CoxeterGerm`](@ref)) numbers its simples as it meets them during computation: it must not be queried from several threads at once (until guards are added in a future version).
+- A lazy germ ([`CoxeterGerm`](@ref)) indexes the simples as it meets them during computation: it must not be queried from several threads at once (until guards are added in a future version).
 
 ## Snapshots
 

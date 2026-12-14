@@ -7,7 +7,7 @@
 
 The concrete type of tabulated germs. Those germs compute all simples and some operations on them at construction, and store them in tables. This type of germs is used for germs with a small number of simples. The parameter `K` is the number of 64-bit words used to store the left descents of a simple (in a [`StaticBitSet{K}`](@ref)).
 
-The simples are numbered using the deglex order on the smallest reduced words that represent them: the identity is `0`, the atoms are the elements of the range `1:N`, and the other simples follow by increasing length.
+The simples are indexed in the deglex order on the smallest reduced words that represent them: the identity has index `0`, the atoms have the indices `1:N`, and the other simples follow by increasing length.
 
 With `N` atoms and `n` simples, the germ stores the following operations in dense tables of size `N × n`, for every simple `σ` and every atom `α`:
 - the right cover `σα`;
@@ -18,7 +18,7 @@ It also stores, for each simple `σ`, its left descents (the atoms that left-div
 
 For simples `σ` and `τ`, the product `στ` (resp. right complement `σ \\ τ`) is computed by iteration on the smallest word representing `τ` (resp. `σ`), in `ℓ(τ)` (resp. `ℓ(σ)`) steps; the result is read directly in the corresponding table if `τ` (resp. `σ`) is an atom. The memory footprint is linear in `n·N`, taking about 16 bytes per simple and atom (for example, 46 MiB for ``B^*(E₈)``).
 
-A `TableGerm` is built by the function [`tabulate`](@ref), or by the constructor `TableGerm(R, identity)` where `R` is a matrix containing the right covers. It can also be built by the constructor `TableGerm(G)` for any germ `G` whose simples are all numbered. The tables are written only by the constructor, so that a `TableGerm` can be read by several threads at once.
+A `TableGerm` is built by the function [`tabulate`](@ref), or by the constructor `TableGerm(R, identity)` where `R` is a matrix containing the right covers. It can also be built by the constructor `TableGerm(G)` for any germ `G` whose simples are all indexed. The tables are written only by the constructor, so that a `TableGerm` can be read by several threads at once.
 """
 struct TableGerm{K} <: AbstractGerm
     natoms::Int
@@ -38,7 +38,7 @@ end
 
 natoms(G::TableGerm) = G.natoms
 nsimples(G::TableGerm) = length(G.lengths)
-_simple_numbers(G::TableGerm) = Int32(0):Int32(length(G.lengths) - 1)
+_simple_indices(G::TableGerm) = Int32(0):Int32(length(G.lengths) - 1)
 Base.length(G::TableGerm, σ::Integer) = Int(G.lengths[_ix(σ)])
 left_descents(G::TableGerm, σ::Integer) = G.descents[_ix(σ)]
 
@@ -132,9 +132,9 @@ _tab_error(msg) = throw(ArgumentError("tabulate: " * msg))
 """
     tabulate(R::AbstractMatrix{<:Integer}, identity::Integer) -> (G, renumber)
 
-Returns the [`TableGerm`](@ref) `G` built from a matrix `R` of right covers, together with the numbering of its simples.
+Returns the [`TableGerm`](@ref) `G` built from a matrix `R` of right covers, together with the new indices of its simples.
 
-The simples are numbered `1:n` in any order (a provisional numbering), and `identity` is the number of the identity. The matrix `R` is of size `N × n`, where `N` is the number of atoms and `n` is that of simples, and the entry `R[α, σ]` contains the product `σα` if it is a simple, and `0` otherwise; the atoms are thus in the entries `R[α, identity]`, in the order of the rows. In the result, `renumber[i]` is the number in `G` of the simple numbered `i` in `R`, and the inverse numbering is `sortperm(renumber)`.
+The simples are indexed by `1:n` in any order (provisional indices), and `identity` is the index of the identity. The matrix `R` is of size `N × n`, where `N` is the number of atoms and `n` is that of simples, and the entry `R[α, σ]` contains the product `σα` if it is a simple, and `0` otherwise; the atoms are thus in the entries `R[α, identity]`, in the order of the rows. In the result, `renumber[i]` is the index in `G` of the simple of index `i` in `R`, and the inverse correspondence is `sortperm(renumber)`.
 
 The construction checks the following properties, and throws an `ArgumentError` naming the provisional simples if one of the tests fails:
 - the entries of `R` and the atoms are valid;
@@ -264,7 +264,7 @@ function _tabulate(R0::AbstractMatrix{<:Integer}, identity::Integer, timings)
     end
     t = _mark!(timings, :bounded, t)
 
-    # 4. Canonical numbering, stratum by stratum: key (first letter, rank of the rest)
+    # 4. Canonical indices, stratum by stratum: key (first letter, rank of the rest)
     canon = Vector{Int32}(undef, n)
     srank = zeros(Int32, n)
     canon[e] = 0
@@ -411,16 +411,16 @@ Methods to compute a tabulated germ from different types of inputs.
 
 - `TableGerm(R, identity)` returns the tabulated germ given by its matrix `R` of right covers.
 
-- `TableGerm(G)` returns the tabulated germ of a germ `G` whose simples are all numbered.
+- `TableGerm(G)` returns the tabulated germ of a germ `G` whose simples are all indexed.
 
 - `TableGerm(M)`, added by the extension for Chevie, returns the germ of a classical or dual braid monoid built by Chevie, as a tabulated germ (whatever the number of its simples, whereas [`germ`](@ref)`(M)` chooses tabulated germs only if `M` has a small number of simples).
 """
 TableGerm(R::AbstractMatrix{<:Integer}, identity::Integer) = first(tabulate(R, identity))
 TableGerm(G::AbstractGerm) = first(tabulate(G))
 
-# Right covers of a germ whose simples are all numbered; `left = true` gives the left covers a·s, which are the right covers of Mᵒᵖ.
+# Right covers of a germ whose simples are all indexed; `left = true` gives the left covers a·s, which are the right covers of Mᵒᵖ.
 function _covers(G::AbstractGerm; left::Bool = false)
-    S = _simple_numbers(G)
+    S = _simple_indices(G)
     N = natoms(G)
     R = zeros(Int32, N, length(S))
     for s ∈ S, a ∈ 1:N
@@ -433,7 +433,7 @@ end
 """
     tabulate(G::AbstractGerm) -> (T, renumber)
 
-Returns the [`TableGerm`](@ref) `T` of a germ `G` whose simples are all numbered (that is, for which `simples(G)` is defined). The germ `T` is built from the right covers, together with the numbering: `renumber[σ + 1]` is the number in `T` of the simple `σ` of `G`. If the simples of `G` are already in the deglex order, then `renumber` is the identity.
+Returns the [`TableGerm`](@ref) `T` of a germ `G` whose simples are all indexed (that is, for which `simples(G)` is defined). The germ `T` is built from the right covers, together with the new indices: `renumber[σ + 1]` is the index in `T` of the simple `σ` of `G`. If the simples of `G` are already in the deglex order, then `renumber` is the identity.
 """
 tabulate(G::AbstractGerm) = tabulate(_covers(G), 1)
 

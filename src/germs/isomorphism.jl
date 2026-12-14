@@ -7,14 +7,14 @@
 An isomorphism of germs from `G` to `H`, given by the images of the atoms: `φ[a]` is the atom of `H` that is the image of the atom `a` of `G`. The result is `nothing` when the germs are not isomorphic. An isomorphism is a bijection of the atoms that extends to a bijection of the simples with φ(σ·a) = φ(σ)·φ(a), where the product is defined in `G` exactly when it is defined in `H`; it then preserves the lengths, the divisibility, the lcms and Δ.
 
 The search proceeds by backtracking on the atoms of `G`:
-- the atoms of `G` are taken by decreasing number of defined products a·b of two atoms, the atom of smaller number first on a tie;
+- the atoms of `G` are taken by decreasing number of defined products a·b of two atoms, the atom of smaller index first on a tie;
 - an atom is sent only to an atom of `H` with the same numbers of defined products on the right and on the left;
 - the images of the products of two atoms already placed are kept consistent along the way, which imposes the relations ab = cd;
 - once all the atoms are placed, the map is extended to the simples along the right covers, from the identity, and checked on all of them.
 
 The keyword `limit` bounds the number of trials of an image of an atom. When it is reached, an `ArgumentError` is thrown, so that `nothing` always means that the germs are not isomorphic.
 
-Germs with different numbers of atoms or of simples are told apart without search. Every simple of `G` and `H` is visited by products with the atoms: for a lazy germ such as [`CoxeterGerm`](@ref), all its simples get numbered.
+Germs with different numbers of atoms or of simples are told apart without search. Every simple of `G` and `H` is visited by products with the atoms: for a lazy germ such as [`CoxeterGerm`](@ref), all its simples get indexed.
 """
 function germ_isomorphism(G::AbstractGerm, H::AbstractGerm; limit::Integer = 10^6)
     limit >= 1 || throw(ArgumentError("germ_isomorphism: limit = $limit < 1"))
@@ -23,7 +23,7 @@ function germ_isomorphism(G::AbstractGerm, H::AbstractGerm; limit::Integer = 10^
     PG, PH = _atom_products(G), _atom_products(H)
     rightG, rightH = _defined_counts(PG, 2), _defined_counts(PH, 2)
     leftG, leftH = _defined_counts(PG, 1), _defined_counts(PH, 1)
-    order = sortperm(rightG; rev = true)  # stable: the smaller number first on a tie
+    order = sortperm(rightG; rev = true)  # stable: the smaller index first on a tie
     search = _IsomorphismSearch(PG, PH, rightG, rightH, leftG, leftH, order,
                                 zeros(Int32, N), falses(N), zeros(Int32, nsimples(G)),
                                 zeros(Int32, nsimples(H)), Int32[], 0, Int(limit))

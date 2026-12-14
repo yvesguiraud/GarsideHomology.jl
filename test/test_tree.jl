@@ -152,7 +152,7 @@ end
     end
 
     @testset "Lazy germ" begin
-        # The same cells for B⁺(A₃) from the lazy germ, whose simples are numbered as met.
+        # The same cells for B⁺(A₃) from the lazy germ, whose simples are indexed as met.
         H = GarsideHomology.CoxeterGerm(Chevie.cartan(A(3)))
         L = CellTree(H)
         T = CellTree(germ(Chevie.BraidMonoid(A(3))))

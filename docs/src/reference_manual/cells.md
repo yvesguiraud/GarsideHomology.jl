@@ -4,7 +4,7 @@
 CurrentModule = GarsideHomology
 ```
 
-The cells of an lcm resolution are the nodes of a tree, numbered by integers. A [`Cell`](@ref) holds a number together with its tree.
+The cells of an lcm resolution are the nodes of a tree, indexed by integers. A [`Cell`](@ref) holds an index together with its tree.
 
 Exported: `Cell`, `ncells`, `cell_weight`, `cell_degree`, `atom_sequence`. The other names are public only.
 
@@ -28,7 +28,7 @@ ncells
 
 ### Accessors of the tree
 
-These functions read the tree by the numbers of the cells.
+These functions read the tree by the indices of the cells.
 
 ```@docs
 cell_range

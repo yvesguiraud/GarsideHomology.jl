@@ -4,7 +4,7 @@
 
 # ------------------------------------------------------------------------------------
 # Hooks of the monoids: writing, reading, multiplying and handing over the labels. The
-# defaults number the elements (0 is the identity) and multiply nothing but the identity;
+# defaults index the elements by integers (0 is the identity) and multiply nothing but the identity;
 # the germs of GarsideHomology write them as words in the atoms and multiply them in the
 # germ.
 

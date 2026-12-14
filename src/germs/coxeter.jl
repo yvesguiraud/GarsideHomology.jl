@@ -11,23 +11,23 @@ The concrete type of lazy germs for classical braid monoids ``B⁺(W)`` of finit
 
 Returns the germ of ``B⁺(W)``, computed from the integral Cartan matrix `C` of a finite crystallographic Coxeter group ``W``.
 
-The simples are the elements of ``W``, and they are numbered progressively during computation: the identity is `0`, the atoms are `1:n` in the order of the rows of `C`, and the other simples follow in the order of the queries, which is not canonical.
+The simples are the elements of ``W``, and they are indexed progressively during computation: the identity has index `0`, the atoms have the indices `1:n` in the order of the rows of `C`, and the other simples follow in the order of the queries, which is not canonical.
 
-At construction, the germ computes and numbers all the roots once and for all: the positive roots, starting from the simple roots and proceeding by increasing height, and then their opposites. The simple roots form a basis of the space on which ``W`` acts canonically, and the image of a simple root under the action of an element of ``W`` is also a simple root. Thus, each simple ``w ∈ W`` is entirely described by its *key*: the tuple ``(k₁, …, kₙ)``, where ``kᵢ = i^w`` is the index of the image of the ``i^{\\text{th}}`` simple root under the action of ``w``.
+At construction, the germ computes and indexes all the roots once and for all: the positive roots, starting from the simple roots and proceeding by increasing height, and then their opposites. The simple roots form a basis of the space on which ``W`` acts canonically, so that the indices ``(1^w, …, n^w)`` of images of the simple roots ``1, …, n`` under the action of an element ``w ∈ W`` determine ``w`` entirely and uniquely: this tuple is called the *key* of ``w``.
 
-The operations are computed on the keys of the simples:
-- an atom ``αᵢ`` left-divides ``w`` if, and only if, the ``i``-th root of the key of ``w`` is negative;
+The operations on simples are computed using their keys:
+- the atom ``i`` left-divides ``w`` if, and only if, ``i^w`` is the index of a negative root;
 - the length of ``w`` is the number of positive roots that ``w`` sends to negative roots;
 - the products and divisions by an atom use the coordinates of the roots in the basis of the simple roots.
 
-For each simple numbered, the germ keeps only its key and its length. Divisions, words and lexicographic comparisons remove the smallest left descent one at a time, without numbering the intermediate elements. The lcms with the atoms are computed by the recursion of Garside theory (which numbers the new simples encountered), and they are memorised.
+For each simple indexed, the germ keeps only its key and its length. Divisions, words and lexicographic comparisons remove the smallest left descent one at a time, without indexing the intermediate elements. The lcms with the atoms are computed by the recursion of Garside theory (which indexes the new simples encountered), and they are memorised.
 
 Some functions of the germ interface behave as follows:
 - [`nsimples`](@ref) is the order of ``W``, computed without enumerating ``W``: ``|W| = ∏ (eᵢ + 1)``, where the exponents ``eᵢ`` of the irreducible components are deduced from the heights of the positive roots (by a theorem of Kostant, the number of exponents that are at least ``k`` is the number of positive roots of height ``k``);
-- [`nnumbered`](@ref) is the number of simples that have been numbered so far;
+- [`nindexed`](@ref) is the number of simples that have been indexed so far;
 - [`simples`](@ref), the list of all simples, is not defined.
 
-A query on the germ may lead to new simples being numbered: a `CoxeterGerm` must not be queried from several threads at once. Two `CoxeterGerm`s are equal only if they are identical, since their numberings depend on the history of their queries. The matrix `C` and its transpose give germs of the same monoid, since the Weyl groups of dual root systems are equal.
+A query on the germ may lead to new simples being indexed: a `CoxeterGerm` must not be queried from several threads at once. Two `CoxeterGerm`s are equal only if they are identical, since their indices depend on the history of their queries. The matrix `C` and its transpose give germs of the same monoid, since the Weyl groups of dual root systems are equal.
 """
 struct CoxeterGerm{n} <: AbstractGerm
     cartan::Matrix{Int}
@@ -45,11 +45,11 @@ struct CoxeterGerm{n} <: AbstractGerm
 end
 
 """
-    nnumbered(G::CoxeterGerm)
+    nindexed(G::CoxeterGerm)
 
-The number of simples numbered so far by the lazy germ `G`. This number only grows.
+The number of simples indexed so far by the lazy germ `G`. This number only grows.
 """
-function nnumbered end
+function nindexed end
 
 function CoxeterGerm(C::AbstractMatrix{<:Integer})
     n = size(C, 1)
@@ -148,7 +148,7 @@ function _weyl_order(C, positive)
 end
 
 # ------------------------------------------------------------------------------------
-# Numbering
+# Indexing
 
 function _register!(G::CoxeterGerm{n}, k::NTuple{n, Int16}, ℓ::Integer) where {n}
     id = get(G.index, k, Int32(-1))
@@ -202,7 +202,7 @@ end
 
 natoms(G::CoxeterGerm{n}) where {n} = n
 nsimples(G::CoxeterGerm) = G.order
-nnumbered(G::CoxeterGerm) = length(G.keys)
+nindexed(G::CoxeterGerm) = length(G.keys)
 Base.length(G::CoxeterGerm, s::Integer) = Int(G.lengths[Int(s) + 1])
 
 # Signature line, counted only by some compiled instances in the coverage of Julia.
@@ -234,7 +234,7 @@ end
     return 0
 end
 
-# s\t along the smallest word of s, on the keys: only the result is numbered, not the
+# s\t along the smallest word of s, on the keys: only the result is indexed, not the
 # intermediate quotients a\s and a\t.
 function ldiv(G::CoxeterGerm{n}, s::Integer, t::Integer) where {n}
     x, y = Int32(s), Int32(t)
@@ -254,7 +254,7 @@ function ldiv(G::CoxeterGerm{n}, s::Integer, t::Integer) where {n}
     return _register!(G, ky, ℓy - ℓx)
 end
 
-# The smallest word and the lexicographic comparison, on the keys, numbering nothing.
+# The smallest word and the lexicographic comparison, on the keys, indexing nothing.
 function word(G::CoxeterGerm{n}, s::Integer) where {n}
     k = _key(G, s)
     N = G.npositive
@@ -326,4 +326,4 @@ end
 opposite(G::CoxeterGerm) = CoxeterGerm(G.cartan)
 
 Base.show(io::IO, G::CoxeterGerm{n}) where {n} =
-    print(io, "CoxeterGerm of rank ", n, ", ", nnumbered(G), " of ", nsimples(G), " simples numbered")
+    print(io, "CoxeterGerm of rank ", n, ", ", nindexed(G), " of ", nsimples(G), " simples indexed")

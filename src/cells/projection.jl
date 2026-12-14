@@ -6,7 +6,7 @@
 """
     BimoduleTerm(cell::Int32, left::Int32, right::Int32, coef::Int64)
 
-A term `coef · left · [cell] · right` of a free `ℤ[M]`-bimodule, where `M` is the monoid of a germ. The cell (or the chain) is given by its number, the two multipliers are simples (`0`, the identity, when there is no multiplier), and the coefficient is an integer.
+A term `coef · left · [cell] · right` of a free `ℤ[M]`-bimodule, where `M` is the monoid of a germ. The cell (or the chain) is given by its index, the two multipliers are simples (`0`, the identity, when there is no multiplier), and the coefficient is an integer.
 """
 struct BimoduleTerm
     cell::Int32
@@ -144,7 +144,7 @@ end
     lcm_projection!(P::LCMProjectionData, x::Integer) -> AbstractVector{BimoduleTerm}
     lcm_projection!(P::LCMProjectionData, letters::AbstractVector{<:Integer}) -> AbstractVector{BimoduleTerm}
 
-The projection `p(x)` of a chain `x` of the Garside complex onto the cells, in normal form: its terms are sorted, equal terms are summed, and no term is zero. The terms are cells of the degree of `x`, with their left and right simples. The chain is given by its number `x` in the tree of the chains `P.chains`, or by the list of its letters.
+The projection `p(x)` of a chain `x` of the Garside complex onto the cells, in normal form: its terms are sorted, equal terms are summed, and no term is zero. The terms are cells of the degree of `x`, with their left and right simples. The chain is given by its index `x` in the tree of the chains `P.chains`, or by the list of its letters.
 
 The result is a view of the memo, valid until the next call. The memo and the tree of the chains grow on the way.
 """

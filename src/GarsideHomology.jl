@@ -49,7 +49,7 @@ import SHA
 import CodecZlib
 using CodecZlib: GzipCompressorStream
 
-# Germs: numbering of the simples, their partial product, divisions, descents, and lcms
+# Germs: indices of the simples, their partial product, divisions, descents, and lcms
 include("germs/bitsets.jl")
 include("germs/interface.jl")
 include("germs/table.jl")
@@ -94,7 +94,7 @@ export natoms, nsimples, simples, opposite, germ, dual_germ
 public AbstractGerm, StaticBitSet
 public GermElement, elements
 public product, ldiv, left_descents, lcm_atom, atoms, is_left_divisor, word, isless_lex, isless_deglex
-public TableGerm, tabulate, hurwitz_orbit, CoxeterGerm, nnumbered, verify, count_multichains, GermFingerprint, fingerprint
+public TableGerm, tabulate, hurwitz_orbit, CoxeterGerm, nindexed, verify, count_multichains, GermFingerprint, fingerprint
 public germ_isomorphism
 
 # Public interface of orderings
@@ -121,11 +121,11 @@ public ZZ
 # Precompilation (run by PrecompileTools) #
 # --------------------------------------- #
 
-# The compiled code depends on the type of the germ: for a tabulated germ, on the number of 64-bit words used for its set of atoms (one word up to 64 atoms, two up to 128, as for B*(E₈) and its 120 atoms); for a lazy germ, it depends on its rank.
+# The compiled code depends on the type of the germ, through a parameter: for a tabulated germ, the number of 64-bit words used to store the set of atoms (one word up to 64 atoms, two up to 128, as for B*(E₈) and its 120 atoms); for a lazy germ, the rank n of the Coxeter group, which is also the number of atoms.
 # The workload uses one small germ of each of three types:
-#- B*(A₂): tabulated germ, 3 atoms (one word);
-#- B*(I₂(65)): tabulated germ, 65 atoms (two words);
-#- B⁺(A₃): lazy germ (rank 3).
+# - B*(A₂): tabulated germ, 3 atoms (one word);
+# - B*(I₂(65)): tabulated germ, 65 atoms (two words);
+# - B⁺(A₃): lazy germ (rank 3).
 # For each germ, the following are computed: the resolutions for the two predefined orderings, the certificates and the homology with trivial and sign coefficients, then the readings and displays of elements.
 # The code for germs of other types is compiled at the first call: tabulated germs with more than 128 atoms (such as some G(m, m, n)), and lazy germs of another rank (such as B⁺(E₈)).
 using PrecompileTools: @setup_workload, @compile_workload

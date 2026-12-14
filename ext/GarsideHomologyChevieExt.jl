@@ -202,7 +202,7 @@ _minus_identity(X) = [X[i, j] - (i == j ? one(eltype(X)) : zero(eltype(X))) for 
 """
     _Roots
 
-The coordinates of the roots of a reflection group in the basis of the roots of its generators (numbers 1:n), in a field `T` (rationals, or cyclotomics), and as integers when they are all integral (crystallographic case).
+The coordinates of the roots of a reflection group in the basis of the roots of its generators (indices 1:n), in a field `T` (rationals, or cyclotomics), and as integers when they are all integral (crystallographic case).
 """
 struct _Roots{T}
     coords::Vector{Vector{T}}
@@ -260,7 +260,7 @@ end
 """
     _right_covers(M, timings = nothing; method = :auto) -> (R, identity)
 
-The right covers of the simples of `M`, in the form taken by `GarsideHomology.tabulate`, the identity being numbered 1. For a dual braid monoid, `method = :chevie` uses the simples listed by `left_divisors`, which serve as a reference, and `:auto` uses the criterion of Brady and Watt for a real group and the Hurwitz orbit otherwise. With a vector `timings`, the durations of the enumeration of the simples and of the covers are pushed to it.
+The right covers of the simples of `M`, in the form taken by `GarsideHomology.tabulate`, the identity having index 1. For a dual braid monoid, `method = :chevie` uses the simples listed by `left_divisors`, which serve as a reference, and `:auto` uses the criterion of Brady and Watt for a real group and the Hurwitz orbit otherwise. With a vector `timings`, the durations of the enumeration of the simples and of the covers are pushed to it.
 """
 _right_covers(M::Chevie.BraidMonoid, timings = nothing) =
     _classical_covers(M, Val(length(Chevie.gens(M.W))), timings)

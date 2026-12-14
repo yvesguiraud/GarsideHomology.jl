@@ -248,7 +248,7 @@ end
 # integers widened up to Int128, as in J1.f. Not recomputed: ℤε where it was not computed
 # in J1 ("?", B*(A₉), B*(E₈), whose `sign` comes from B⁺(W), and G37, from Magma); the
 # groups that are not well generated (no dual braid monoid). For G(m, 1, n), the
-# isomorphism of dual germs with Bₙ, which gives the same resolution up to the numbering.
+# isomorphism of dual germs with Bₙ, which gives the same resolution up to the indices.
 const EV_LONG = get(ENV, "GARSIDE_HOMOLOGY_LONG_TESTS", "")
 const EV_LONG_TYPES = (Int32, Int64, Int128)
 const EV_SIGN_NOT_RECOMPUTED = ("G37", "dual A9", "dual E8")

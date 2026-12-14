@@ -3,7 +3,7 @@
 """
     CellBasis
 
-The basis of the module of degree `n` of an lcm resolution: the cells of degree `n` of its tree, as [`Cell`](@ref)s, in the order of the construction, that is, the numbers `cell_range(T, n)`. The cells are created on demand.
+The basis of the module of degree `n` of an lcm resolution: the cells of degree `n` of its tree, as [`Cell`](@ref)s, in the order of the construction, that is, the indices `cell_range(T, n)`. The cells are created on demand.
 
 A `CellBasis` is a vector that keeps the tree, so that a complex built on such bases, and its extensions of scalars, which share them, know their cells ([`cell_tree`](@ref)). At the REPL, it is shown as a vector of cells in bar form, cut in the middle when it is long.
 """

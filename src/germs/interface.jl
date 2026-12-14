@@ -5,15 +5,15 @@
 """
     AbstractGerm <: GarsideHomology.Complexes.AbstractMonoid
 
-`AbstractGerm` is the supertype of the germs of Garside monoids, in the sense of [Dehornoy, Digne, Godelle, Krammer, Michel, *Foundations of Garside Theory* (2015), Chapter VI]. A germ contains the simples, fixing their numbering, and operations on them: the partial product, the right complements and right lcms.
+`AbstractGerm` is the supertype of the germs of Garside monoids, in the sense of [Dehornoy, Digne, Godelle, Krammer, Michel, *Foundations of Garside Theory* (2015), Chapter VI]. A germ contains the simples, fixing their indices, and operations on them: the partial product, the right complements and right lcms.
 
-# Numbering of simples
+# Indices of the simples
 
-In the germ, the simples are numbered by `Int32`, where `0` is the identity, and `1:N` are the atoms. For a germ built from a monoid `M` produced by Chevie, the order of the atoms is that of `M.atoms`.
+In the germ, the simples are indexed by integers of type `Int32`: the identity has index `0`, and the atoms have the indices `1:N`. For a germ built from a monoid `M` produced by Chevie, the order of the atoms is that of `M.atoms`.
 
-A tabulated germ numbers the simples in the deglex order of their smallest representative words (see [`word`](@ref)). Its last simple is always the Garside element Δ.
+A tabulated germ indexes the simples in the deglex order of their smallest representative words (see [`word`](@ref)). Its last simple is always the Garside element Δ.
 
-A lazy germ numbers the simples as it meets them, after the identity and the atoms.
+A lazy germ indexes the simples as it meets them, after the identity and the atoms.
 
 # Properties of the germs
 
@@ -31,7 +31,7 @@ The functions of the interface fall into three groups:
 
 - required for every germ: [`natoms`](@ref), `length(G, σ)` (a method of `Base.length`, which gives `ℓ(σ)`), [`product`](@ref), [`ldiv`](@ref), [`left_descents`](@ref), [`lcm_atom`](@ref) and [`opposite`](@ref);
 
-- required for a germ whose simples are all numbered (a tabulated germ), and optional otherwise: [`nsimples`](@ref), and the internal method `GarsideHomology._simple_numbers(G)`, which returns the range `Int32(0):Int32(nsimples(G) - 1)` and from which [`simples`](@ref) and [`elements`](@ref) are derived;
+- required for a germ whose simples are all indexed (a tabulated germ), and optional otherwise: [`nsimples`](@ref), and the internal method `GarsideHomology._simple_indices(G)`, which returns the range `Int32(0):Int32(nsimples(G) - 1)` and from which [`simples`](@ref) and [`elements`](@ref) are derived;
 
 - derived, with a generic method that a germ may replace: `one(G)`, `isone(G, σ)`, [`atoms`](@ref), [`is_left_divisor`](@ref), [`word`](@ref), [`isless_lex`](@ref) and [`isless_deglex`](@ref).
 
@@ -59,8 +59,8 @@ Returns the number of simples of `G`, including the identity. This number is def
 """
 function nsimples end
 
-# `_simple_numbers` returns the range `Int32(0):Int32(nsimples(G) - 1)` of the numbers of the simples of a tabulated germ. This is the internal method from which `simples(G)` and `elements(G)` are derived, and through which the simples are read. The function is never defined for a lazy germ.
-function _simple_numbers end
+# `_simple_indices` returns the range `Int32(0):Int32(nsimples(G) - 1)` of the indices of the simples of a tabulated germ. This is the internal method from which `simples(G)` and `elements(G)` are derived, and through which the simples are read. The function is never defined for a lazy germ.
+function _simple_indices end
 
 """
     product(G::AbstractGerm, σ::Integer, τ::Integer) -> Union{Int32, Nothing}
@@ -97,7 +97,7 @@ function lcm_atom end
     opposite(G::AbstractGerm)
 
 Returns the germ of the opposite monoid `Mᵒᵖ`, which has the same atoms, in the same order, and the reversed product `x ·ᵒᵖ y = yx`. The left divisibility of `Mᵒᵖ` is the right divisibility of `M`, and its right complements and right lcms are the left complements and left lcms of `M`.
-- If the simples of `G` are all numbered, the result is a tabulated germ, numbered in the deglex order of `Mᵒᵖ` (the words of `Mᵒᵖ` are the reversed words of `M`). For a tabulated germ `G`, `opposite(opposite(G)) == G` holds.
+- If the simples of `G` are all indexed, the result is a tabulated germ, whose indices follow the deglex order of `Mᵒᵖ` (the words of `Mᵒᵖ` are the reversed words of `M`). For a tabulated germ `G`, `opposite(opposite(G)) == G` holds.
 - For a lazy germ of a classical braid monoid, the result is a new lazy germ of the same monoid, since `B⁺(W)ᵒᵖ` is isomorphic to `B⁺(W)` by an isomorphism that fixes the atoms (the braid relations are palindromes).
 """
 function opposite end
@@ -186,7 +186,7 @@ end
 
 Tests whether `word(G, σ)` is smaller for the degree-lexicographic (deglex) order than `word(G, τ)`: the deglex order first compares the lengths, and then uses the lexicographic order [`isless_lex`](@ref) on vectors of the same length.
 
-Tabulated germs number the simples in the deglex order at construction: their specific `isless_deglex` method just compares the integers representing the simples.
+Tabulated germs index the simples in the deglex order at construction: their specific `isless_deglex` method just compares the integers representing the simples.
 """
 function isless_deglex(G::AbstractGerm, σ::Integer, τ::Integer)
     ℓσ, ℓτ = length(G, σ), length(G, τ)

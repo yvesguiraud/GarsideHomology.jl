@@ -7,7 +7,7 @@
 """
     AbstractMonoid
 
-Supertype of the objects that describe a monoid for a [`MonoidAlgebra`](@ref), such as the germs of GarsideHomology or a table of simples read from a file. Such an object fixes the numbering of the elements that serve as labels, `0` being the identity. This layer requires no method of it.
+Supertype of the objects that describe a monoid for a [`MonoidAlgebra`](@ref), such as the germs of GarsideHomology or a table of simples read from a file. Such an object fixes the indices of the elements that serve as labels, `0` being the identity. This layer requires no method of it.
 """
 abstract type AbstractMonoid end
 
@@ -18,7 +18,7 @@ The descriptor of a monoid algebra over the ring `base`, for the monoid `M` desc
 - with `side = :left` or `:right`, the monoid algebra `base[M]`, over which the modules are left or right modules;
 - with `side = :both`, the algebra `base[M × Mᵒᵖ]`, over which the bimodules are left modules.
 
-The elements of `M` are encoded by nonnegative integers in the numbering fixed by `monoid`, `0` being the identity; for `side = :both`, an element `(σ, τ)` of `M × Mᵒᵖ` is encoded by a pair of such integers. These codes are the labels of a [`LabelledSparseMatrix`](@ref) (see [`label_type`](@ref)). `base_ring(A)` is the ring of coefficients `base`.
+The elements of `M` are encoded by their indices, nonnegative integers fixed by `monoid`, `0` being the identity; for `side = :both`, an element `(σ, τ)` of `M × Mᵒᵖ` is encoded by a pair of such integers. These codes are the labels of a [`LabelledSparseMatrix`](@ref) (see [`label_type`](@ref)). `base_ring(A)` is the ring of coefficients `base`.
 """
 struct MonoidAlgebra{R <: AbstractAlgebra.Ring, M <: AbstractMonoid}
     base::R

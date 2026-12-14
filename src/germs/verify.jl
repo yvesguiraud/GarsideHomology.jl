@@ -1,4 +1,4 @@
-# Verification of a germ whose simples are all numbered, and counts of multichains.
+# Verification of a germ whose simples are all indexed, and counts of multichains.
 
 # Calls f(ν) for each multiple ν of ω (ω included), by layers of increasing length along
 # the right covers; `marks` (one entry per simple) and `tag` avoid visiting twice.
@@ -27,7 +27,7 @@ end
 function _foreach_interval(f, G::AbstractGerm)
     marks = zeros(Int32, nsimples(G))
     layer, next = Int32[], Int32[]
-    for σ in _simple_numbers(G)
+    for σ in _simple_indices(G)
         _foreach_multiple(ν -> f(σ, ν), G, σ, marks, σ + Int32(1), layer, next)
     end
     return nothing
@@ -36,7 +36,7 @@ end
 """
     count_multichains(G::AbstractGerm, m::Integer) -> Int
 
-The number of multichains σ₁ ≼ σ₂ ≼ ⋯ ≼ σₘ of `m` simples of `G`, repetitions allowed; the simples of `G` must all be numbered. For `m = 1`, this is the number of simples, and for `m = 2`, the number of pairs σ ≼ ν. For the dual braid monoid of a well-generated group, this is the Fuss–Catalan number Π (dᵢ + m·h)/dᵢ.
+The number of multichains σ₁ ≼ σ₂ ≼ ⋯ ≼ σₘ of `m` simples of `G`, repetitions allowed; the simples of `G` must all be indexed. For `m = 1`, this is the number of simples, and for `m = 2`, the number of pairs σ ≼ ν. For the dual braid monoid of a well-generated group, this is the Fuss–Catalan number Π (dᵢ + m·h)/dᵢ.
 
 The count takes m − 1 passes over the intervals, in O(n) memory, and throws an `OverflowError` rather than return a wrong count.
 """
@@ -60,7 +60,7 @@ end
 """
     verify(G::AbstractGerm; full::Bool = false)
 
-Check the consistency of the tables of a germ whose simples are all numbered (a tabulated germ, a germ of the tests, a germ read from a file), and throw an `ArgumentError` naming the first defect. The following properties are checked, in O(n·N) operations of the interface:
+Check the consistency of the tables of a germ whose simples are all indexed (a tabulated germ, a germ of the tests, a germ read from a file), and throw an `ArgumentError` naming the first defect. The following properties are checked, in O(n·N) operations of the interface:
 - the identity and the atoms: lengths 0 and 1, words, descents;
 - the left descents of each simple are exactly the atoms that divide it, with quotients of length one less;
 - each product of a simple by an atom, when it is simple, adds 1 to the length and divides back;
@@ -72,7 +72,7 @@ With `full = true`, the lattice property is also checked, in O(#intervals · N) 
 """
 function verify(G::AbstractGerm; full::Bool = false)
     fail(msg) = throw(ArgumentError("verify: " * msg))
-    S = _simple_numbers(G)
+    S = _simple_indices(G)
     n, N = length(S), natoms(G)
     S == 0:(n - 1) || fail("the simples are not 0:$(n - 1)")
     length(G, 0) == 0 && isempty(left_descents(G, 0)) || fail("the identity has a length or a descent")
@@ -117,7 +117,7 @@ end
 function _verify_lattice(G::AbstractGerm)
     marks = zeros(Int32, nsimples(G))
     layer, next = Int32[], Int32[]
-    for ω in _simple_numbers(G)
+    for ω in _simple_indices(G)
         _foreach_multiple(G, ω, marks, ω + Int32(1), layer, next) do m
             for a in left_descents(G, m)
                 is_left_divisor(G, lcm_atom(G, ω, a).lcm, m) ||
@@ -134,7 +134,7 @@ end
 """
     GermFingerprint
 
-An invariant of isomorphism of germs, independent of the numberings of the simples and of the atoms, given by [`fingerprint`](@ref). It is made of:
+An invariant of isomorphism of germs, independent of the indices of the simples and of the atoms, given by [`fingerprint`](@ref). It is made of:
 - the number of atoms and the length of Δ;
 - the number of simples of each length;
 - the numbers of multichains for m = 2 and 3 (see [`count_multichains`](@ref));
@@ -167,10 +167,10 @@ Base.show(io::IO, a::GermFingerprint) =
 """
     fingerprint(G::AbstractGerm) -> GermFingerprint
 
-The [`GermFingerprint`](@ref) of a germ whose simples are all numbered, computed in O(#intervals · N) operations.
+The [`GermFingerprint`](@ref) of a germ whose simples are all indexed, computed in O(#intervals · N) operations.
 """
 function fingerprint(G::AbstractGerm)
-    S = _simple_numbers(G)
+    S = _simple_indices(G)
     N = natoms(G)
     lengths = [length(G, s) for s in S]
     L = maximum(lengths)
@@ -188,10 +188,10 @@ end
 # ------------------------------------------------------------------------------------
 # The Möbius function μ(1, ω)
 
-# μ(1, σ) for every simple σ of a germ whose simples are all numbered, as the vector μ with
+# μ(1, σ) for every simple σ of a germ whose simples are all indexed, as the vector μ with
 # μ[σ + 1] = μ(1, σ): in the order of the lengths, μ(1, 1) = 1 and μ(1, σ) = −Σ_{ρ ≺ σ} μ(1, ρ),
 # each σ adding its value to the accumulators of its strict multiples. O(#intervals · N).
-function _mobius_values(G::AbstractGerm, lengths::Vector{Int} = [length(G, s) for s in _simple_numbers(G)])
+function _mobius_values(G::AbstractGerm, lengths::Vector{Int} = [length(G, s) for s in _simple_indices(G)])
     n = length(lengths)
     acc = zeros(Int, n)
     μ = zeros(Int, n)

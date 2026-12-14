@@ -1,11 +1,11 @@
 # The elements of a germ for the user: a simple with its germ, written as a word in
 # the atoms, built from a word or read from its written form. The construction keeps its
-# numbers (Int32); only what is handed to the user is wrapped.
+# indices (Int32); only what is handed to the user is wrapped.
 
 """
     GermElement
 
-An element of a germ `G`, that is, a simple, for the user. It holds the germ and the number of the simple. It is written as a word in the atoms, following the settings of the display ([`Notation`](@ref)): for instance `121` in B⁺(A₂), `e` for the identity, and `1·12·3` in a germ with at least 10 atoms.
+An element of a germ `G`, that is, a simple, for the user. It holds the germ and the index of the simple. It is written as a word in the atoms, following the settings of the display ([`Notation`](@ref)): for instance `121` in B⁺(A₂), `e` for the identity, and `1·12·3` in a germ with at least 10 atoms.
 
 A `GermElement` is built by calling the germ:
 - `G()` is the identity, and `G(a)` is the atom `a`;
@@ -23,7 +23,7 @@ The operations on elements are:
 
 A `GermElement` is treated as a scalar by broadcasting.
 
-`GermElement(G, s)` wraps the number `s` of a simple of `G`, checked against the simples numbered by `G`; it is a tool of the developer.
+`GermElement(G, s)` wraps the index `s` of a simple of `G`, checked against the simples indexed by `G`; it is a tool of the developer.
 """
 struct GermElement{G <: AbstractGerm}
     germ::G
@@ -34,16 +34,16 @@ struct GermElement{G <: AbstractGerm}
     end
 end
 
-# The number of simples numbered by G: all of them for a tabulated germ, those met so far
+# The number of simples indexed by G: all of them for a tabulated germ, those met so far
 # for a lazy germ that counts them, nothing if unknown.
-_numbered_count(G::AbstractGerm) =
-    applicable(_simple_numbers, G) ? length(_simple_numbers(G)) :
-    applicable(nnumbered, G) ? Int(nnumbered(G)) : nothing
+_indexed_count(G::AbstractGerm) =
+    applicable(_simple_indices, G) ? length(_simple_indices(G)) :
+    applicable(nindexed, G) ? Int(nindexed(G)) : nothing
 
 function _check_simple(G::AbstractGerm, s::Integer)
-    n = _numbered_count(G)
+    n = _indexed_count(G)
     0 <= s && (n === nothing || s < n) ||
-        throw(ArgumentError("GermElement: $s is not the number of a simple of the germ" *
+        throw(ArgumentError("GermElement: $s is not the index of a simple of the germ" *
                             (n === nothing ? "" : " (0:$(n - 1))")))
     return nothing
 end
@@ -138,7 +138,7 @@ end
 # ------------------------------------------------------------------------------------
 # The simples and the elements of a germ, as GermElements
 
-# The simples of a germ whose simples are all numbered, created on demand.
+# The simples of a germ whose simples are all indexed, created on demand.
 struct _GermElements{G <: AbstractGerm} <: AbstractVector{GermElement{G}}
     germ::G
     n::Int
@@ -155,12 +155,12 @@ Base.showarg(io::IO, v::_GermElements, toplevel::Bool) = print(io, "simples of "
 """
     simples(G::AbstractGerm)
 
-The simples of `G`, as [`GermElement`](@ref)s, in the numbering of `G`. For a tabulated germ, this is the canonical order, by length, then by smallest word, so that the last simple is Δ. The function is defined for a germ whose simples are all numbered, such as a tabulated germ; for a lazy germ, which does not list its simples, it throws an `ArgumentError`. It is the same as [`elements`](@ref)`(G)`.
+The simples of `G`, as [`GermElement`](@ref)s, in the order of their indices in `G`. For a tabulated germ, this is the canonical order, by length, then by smallest word, so that the last simple is Δ. The function is defined for a germ whose simples are all indexed, such as a tabulated germ; for a lazy germ, which does not list its simples, it throws an `ArgumentError`. It is the same as [`elements`](@ref)`(G)`.
 """
 function simples(G::AbstractGerm)
-    applicable(_simple_numbers, G) ||
+    applicable(_simple_indices, G) ||
         throw(ArgumentError("simples: a $(nameof(typeof(G))) does not list its simples (lazy germ)"))
-    return _GermElements(G, length(_simple_numbers(G)))
+    return _GermElements(G, length(_simple_indices(G)))
 end
 
 """
@@ -272,7 +272,7 @@ function _split_names(t::AbstractString)
     return tokens
 end
 
-# The number of the simple written `text` in the germ G with the settings N; `context` is
+# The index of the simple written `text` in the germ G with the settings N; `context` is
 # the expression read, for the messages.
 function _parse_simple(G::AbstractGerm, N::Notation, text::AbstractString; context::AbstractString = text)
     t = _strip_parentheses(text)
@@ -290,7 +290,7 @@ function _parse_simple(G::AbstractGerm, N::Notation, text::AbstractString; conte
     return _word_product(G, w, "cannot read \"$context\"")
 end
 
-# The atom named `tok`, or numbered `tok`.
+# The atom named `tok`, or of index `tok`.
 function _atom_of(index::Dict{String, Int}, names::Vector{String}, tok::AbstractString, context::AbstractString)
     a = get(index, tok, 0)
     a > 0 && return a

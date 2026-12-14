@@ -161,7 +161,7 @@ import Chevie
     @testset "Entry point" begin
         # Above the threshold, a braid monoid gets a lazy CoxeterGerm, without enumeration.
         E8 = germ(Chevie.BraidMonoid(Chevie.coxgroup(:E, 8)))
-        @test E8 isa GarsideHomology.CoxeterGerm{8} && nsimples(E8) == 696729600 && GarsideHomology.nnumbered(E8) == 9
+        @test E8 isa GarsideHomology.CoxeterGerm{8} && nsimples(E8) == 696729600 && GarsideHomology.nindexed(E8) == 9
         @test germ(Chevie.BraidMonoid(Chevie.coxgroup(:B, 7))) isa GarsideHomology.CoxeterGerm    # 645 120 simples
         @test GarsideHomology._TABULATION_THRESHOLD == 5 * 10^5
         # A finite Coxeter group gets the germ of its classical braid monoid (J1.g, g1); an

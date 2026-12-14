@@ -17,9 +17,9 @@ The node `1` is the cell of degree 0, whose weight is the identity.
 
 The tree is built degree by degree, by the rule given in [`LCMOrdering`](@ref). The list of admissible atoms of a node ([`admissible_atoms`](@ref)) is not copied: it is read in the tree itself, as the order of the root or the atoms of the elder siblings.
 
-The cells are numbered `1:ncells(T)` in the order of the construction: by degree, then by parent, then in the order given by the ordering. The children of a node are contiguous, and the cells of degree `n` form [`cell_range`](@ref)`(T, n)`; this range fixes the order of the basis of the free module of degree `n`.
+The cells are indexed by `1:ncells(T)` in the order of the construction: by degree, then by parent, then in the order given by the ordering. The children of a node are contiguous, and the cells of degree `n` form [`cell_range`](@ref)`(T, n)`; this range fixes the order of the basis of the free module of degree `n`.
 
-The accessors read the tree by the numbers of the cells:
+The accessors read the tree by the indices of the cells:
 - [`ncells`](@ref), [`cell_weight`](@ref), [`cell_degree`](@ref) and [`atom_sequence`](@ref) are exported, since they also read a [`Cell`](@ref);
 - [`cell_range`](@ref), [`cell_letter`](@ref), [`cell_atom`](@ref), [`cell_children`](@ref), [`admissible_atoms`](@ref) and [`bar_form`](@ref) are public but not exported.
 """
@@ -160,7 +160,7 @@ _degree_counts(T::CellTree) = [ncells(T, n) for n in 0:_top_degree(T)]
 """
     cell_range(T::CellTree, n::Integer) -> UnitRange{Int}
 
-The numbers of the cells of degree `n`, in the order of the basis of the free module of degree `n`. The range is empty outside the degrees of `T`.
+The indices of the cells of degree `n`, in the order of the basis of the free module of degree `n`. The range is empty outside the degrees of `T`.
 """
 cell_range(T::CellTree, n::Integer) =
     0 <= n <= _top_degree(T) ? (Int(T.degree_start[n + 1]):Int(T.degree_start[n + 2] - 1)) : (1:0)
