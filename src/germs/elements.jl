@@ -1,29 +1,34 @@
-# The elements of a germ for the user: a simple with its germ, written as a word in
-# the atoms, built from a word or read from its written form. The construction keeps its
-# indices (Int32); only what is handed to the user is wrapped.
+#####################
+# Elements of germs #
+#####################
 
 """
-    GermElement
+    GermElement{G <: AbstractGerm}
 
-An element of a germ `G`, that is, a simple, for the user. It holds the germ and the index of the simple. It is written as a word in the atoms, following the settings of the display ([`Notation`](@ref)): for instance `121` in B⁺(A₂), `e` for the identity, and `1·12·3` in a germ with at least 10 atoms.
+The type of elements of a germ `G`, that is, of the simples of the monoid described by `G`. A `GermElement` contains the germ and the index of the corresponding simple in the germ.
 
-A `GermElement` is built by calling the germ:
-- `G()` is the identity, and `G(a)` is the atom `a`;
-- `G(1, 2, 1)` is the product of the atoms of a word, and an `ArgumentError` is thrown if this product is not a simple;
-- `G("121")` is read from its written form, with the settings of the session; spaces, `·`, `⋅` and `.` are accepted between the atoms, and parentheses around the word.
-
-Elements are also given by [`simples`](@ref)`(G)` and [`elements`](@ref)`(G)`, and by the accessors of the cells and of the elements of free modules.
-
-The operations on elements are:
-- [`word`](@ref)`(s)`, the smallest word in the atoms, and `length(s)`;
-- `isone(s)` and `one(s)`;
-- `s * t`, the product if it is a simple; an `ArgumentError` is thrown otherwise, since the products of the monoid, by normal forms, are not supported yet;
-- `s \\ t`, the right complement, that is, the element `u` such that `su = t`, if `s ≼ t`;
+The operations on an `s::GermElement{G}` are:
+- [`word`](@ref)`(s)`: the smallest word representing `s`;
+- `length(s)`: the length of `word(s)`;
+- [`one`](@ref)`(s)`: the identity of `G`;
+- [`isone`](@ref)`(s)`: whether `s` is the identity of `G`;
+- `s * t`: the product if it is a simple, throwing an `ArgumentError` otherwise;
+- `s \\ t`: the right complement of `s` in `t` if `s ≼ t`, throwing an `ArgumentError` otherwise;
 - equality, hashing, and the degree-lexicographic order (`isless`).
 
-A `GermElement` is treated as a scalar by broadcasting.
+An `s::GermElement{G}` is displayed as a word in the atoms, following the settings of the display (see [`Notation`](@ref)); for instance: `121` in ``B⁺(A₂)``, `e` for the identity, and `1·12·3` in a germ with at least 10 atoms.
 
-`GermElement(G, s)` wraps the index `s` of a simple of `G`, checked against the simples indexed by `G`; it is a tool of the developer.
+The usual way to build an `s::GermElement{G}` is to call the germ itself:
+- `G()` is the identity;
+- `G(a)` is the atom `a`;
+- `G(i₁, …, iₚ)` is the product `i₁…iₚ` of the corresponding atoms (an `ArgumentError` is thrown if this product is not a simple);
+- `G("x")` is the element whose display is `x` in the current setting; spaces, tabs, `·`, `⋅`, `•` and `.` are accepted between the atoms, and parentheses around the word.
+
+The constructor `GermElement(G, i)` returns the element of index `i` in the germ `G`, after checking that `i` is the index of a simple of `G` (for a lazy germ, of a simple indexed so far); the check can be skipped by setting the keyword argument `check = false`. This way of constructing germ elements is meant for developers only.
+
+If `G` is a germ whose simples are all indexed, its elements can be accessed by [`simples`](@ref)`(G)`; also available as [`elements`](@ref)`(G)` using the Chevie terminology.
+
+A `GermElement` behaves as a scalar in broadcasting: for instance, `s .* [t, u]` is `[s * t, s * u]`.
 """
 struct GermElement{G <: AbstractGerm}
     germ::G
@@ -34,8 +39,7 @@ struct GermElement{G <: AbstractGerm}
     end
 end
 
-# The number of simples indexed by G: all of them for a tabulated germ, those met so far
-# for a lazy germ that counts them, nothing if unknown.
+# Returns the number of simples indexed by G: all of them for a tabulated germ, those met so far for a lazy germ with a defined `nindexed` function, nothing if the function is not defined
 _indexed_count(G::AbstractGerm) =
     applicable(_simple_indices, G) ? length(_simple_indices(G)) :
     applicable(nindexed, G) ? Int(nindexed(G)) : nothing
@@ -48,8 +52,9 @@ function _check_simple(G::AbstractGerm, s::Integer)
     return nothing
 end
 
-# ------------------------------------------------------------------------------------
-# Construction by calling the germ
+# -------------------------------- #
+# Construction by calling the germ #
+# -------------------------------- #
 
 (G::AbstractGerm)() = GermElement(G, 0; check = false)
 
@@ -66,7 +71,7 @@ end
 
 (G::AbstractGerm)(text::AbstractString) = GermElement(G, _parse_simple(G, notation(), text); check = false)
 
-# The message for G(a) with a not an atom: G(121) is the atom 121, not the word 1·2·1.
+# Error message for G(a) when a is not an atom: G(121) is the atom 121, not the word 1·2·1
 function _atom_message(N::Int, a::Integer)
     d = a > 0 ? reverse(digits(a)) : Int[]
     msg = "G($a): no atom $a, the atoms of the germ are 1:$N"
@@ -77,12 +82,12 @@ function _atom_message(N::Int, a::Integer)
     return msg
 end
 
-# The product of the atoms of the word w, which must be a simple; `context` names the call
-# in the messages.
+# Returns the product of the atoms of the word w, if it is a simple
+# The argument `context` is used in error messages
 function _word_product(G::AbstractGerm, w, context::AbstractString)
     N = natoms(G)
     s = Int32(0)
-    for a in w
+    for a ∈ w
         1 <= a <= N || throw(ArgumentError("$context: no atom $a, the atoms of the germ are 1:$N"))
         p = iszero(s) ? Int32(a) : product(G, s, a)
         p === nothing && throw(ArgumentError("$context: the word $(join(w, '·')) is not a simple of the germ"))
@@ -91,8 +96,9 @@ function _word_product(G::AbstractGerm, w, context::AbstractString)
     return s
 end
 
-# ------------------------------------------------------------------------------------
-# Operations
+# ---------- #
+# Operations #
+# ---------- #
 
 function _same_germ(s::GermElement, t::GermElement, op::AbstractString)
     s.germ === t.germ || throw(ArgumentError("$op: the two elements belong to different germs"))
@@ -102,7 +108,7 @@ end
 """
     word(s::GermElement) -> Vector{Int32}
 
-The smallest reduced word of `s` in the atoms of its germ, for the lexicographic order, that is, `word(s.germ, s.index)`. The word of the identity is empty.
+Returns the smallest reduced word representing `s` for the lexicographic order, as a word in the atoms of the germ of `s`, that is, `word(s.germ, s.index)`; the word of the identity is empty.
 """
 word(s::GermElement) = word(s.germ, s.index)
 
@@ -115,8 +121,7 @@ function Base.:*(s::GermElement, t::GermElement)
     _same_germ(s, t, "*")
     G = s.germ
     p = iszero(s.index) ? t.index : iszero(t.index) ? s.index : product(G, s.index, t.index)
-    p === nothing && throw(ArgumentError("$s * $t is not a simple of the germ: the products of elements " *
-                                         "of the monoid (normal forms) are not supported yet"))
+    p === nothing && throw(ArgumentError("$s * $t is not a simple of the germ"))
     return GermElement(G, p; check = false)
 end
 
@@ -135,10 +140,11 @@ function Base.isless(s::GermElement, t::GermElement)
     return isless_deglex(s.germ, s.index, t.index)
 end
 
-# ------------------------------------------------------------------------------------
-# The simples and the elements of a germ, as GermElements
+# ------------------------------------------------------- #
+# The simples and the elements of a germ, as GermElements #
+# ------------------------------------------------------- #
 
-# The simples of a germ whose simples are all indexed, created on demand.
+# Returns the simples of a germ whose simples are all indexed
 struct _GermElements{G <: AbstractGerm} <: AbstractVector{GermElement{G}}
     germ::G
     n::Int
@@ -155,7 +161,9 @@ Base.showarg(io::IO, v::_GermElements, toplevel::Bool) = print(io, "simples of "
 """
     simples(G::AbstractGerm)
 
-The simples of `G`, as [`GermElement`](@ref)s, in the order of their indices in `G`. For a tabulated germ, this is the canonical order, by length, then by smallest word, so that the last simple is Δ. The function is defined for a germ whose simples are all indexed, such as a tabulated germ; for a lazy germ, which does not list its simples, it throws an `ArgumentError`. It is the same as [`elements`](@ref)`(G)`.
+Returns the simples of the germ `G`, as a vector of [`GermElement`](@ref)s, in the order of their indices in `G`. For a tabulated germ, this is the deglex order on the smallest words representing simples, so that the last simple is Δ. The function is defined for a germ whose simples are all indexed, such as a tabulated germ; for a lazy germ, it throws an `ArgumentError`.
+
+The function [`elements`](@ref)`(G)` is an alias.
 """
 function simples(G::AbstractGerm)
     applicable(_simple_indices, G) ||
@@ -166,18 +174,17 @@ end
 """
     elements(G::AbstractGerm)
 
-The elements of the germ `G`, as [`GermElement`](@ref)s. This is the same as [`simples`](@ref)`(G)`, under the name used for germs in general, which need not come from a Garside structure.
+An alias for [`simples`](@ref)`(G)`.
 
-The name is public but not exported, since PermGroups (hence Chevie), FiniteFields, Hecke and Oscar export an `elements` of their own. With Chevie loaded, the `elements` of Chevie has a method for germs (package extension), so that `elements(G)` works without qualification.
+The name is public but not exported, since PermGroups (hence Chevie), FiniteFields, Hecke and Oscar export an `elements` of their own. With Chevie loaded, the function `elements` of Chevie has a method for germs (defined in the package extension), so that `elements(G)` works without qualification.
 """
 elements(G::AbstractGerm) = simples(G)
 
-# ------------------------------------------------------------------------------------
-# The Garside element
+# ------------------- #
+# The Garside element #
+# ------------------- #
 
-# The Garside element of G, the maximal simple: the last simple of a tabulated germ; for
-# another germ, reached from the identity by right multiplications by atoms (each simple
-# other than Δ has an atom a with σa simple, since σ \ Δ has a left descent).
+# Returns the Garside element Δ of G (the maximal simple): if `G` is a tabulated germ, it is the last simple indexed; otherwise, Δ is reached from the identity by successive right multiplications by atoms (each simple σ other than Δ admits an atom a such that σa is simple, since σ \ Δ has a left descent).
 function _garside_element(G::AbstractGerm)
     N = natoms(G)
     s = Int32(0)
@@ -197,12 +204,11 @@ end
 
 _garside_element(G::TableGerm) = Int32(nsimples(G) - 1)
 
-# ------------------------------------------------------------------------------------
-# Writing
+# ------- #
+# Display #
+# ------- #
 
-# What the writing of the simples of a germ needs, computed once for a display: the names
-# of the atoms, their separator, the identity, and the Garside element with its symbol (-1
-# when it is written as a word).
+# The type containing the information needed to display germ elements: the names of the atoms, their separator, the identity, and the Garside element with its symbol (-1 when it is written as a word)
 struct _SimpleWriter{G <: AbstractGerm}
     germ::G
     names::Vector{String}
@@ -222,7 +228,7 @@ end
 function _write_simple(io::IO, w::_SimpleWriter, s::Integer)
     iszero(s) && return print(io, w.identity)
     s == w.garside && return print(io, w.garside_symbol)
-    for (i, a) in enumerate(word(w.germ, s))
+    for (i, a) ∈ enumerate(word(w.germ, s))
         i > 1 && print(io, w.separator)
         print(io, w.names[a])
     end
@@ -231,13 +237,14 @@ end
 
 Base.show(io::IO, s::GermElement) = _write_simple(io, _SimpleWriter(s.germ, notation(io)), s.index)
 
-# ------------------------------------------------------------------------------------
-# Reading
+# ------- #
+# Reading #
+# ------- #
 
-# Accepted between the atoms of a word, whatever the separator of the display.
+# Separators accepted between the atoms of a word
 const _ATOM_SEPARATORS = ('·', '⋅', '.', '•', ' ', '\t')
 
-# The text without the parentheses that enclose all of it.
+# Returns the text without the parentheses that enclose all of it
 function _strip_parentheses(text::AbstractString)
     t = strip(text)
     while startswith(t, '(') && endswith(t, ')') && _closes_at_end(t)
@@ -246,10 +253,10 @@ function _strip_parentheses(text::AbstractString)
     return t
 end
 
-# Whether the parenthesis that opens t closes at its end, as in (12), not in (1)(2).
+# Tests whether the parenthesis that opens t closes at its end, as in (12) and not in (1)(2)
 function _closes_at_end(t::AbstractString)
     depth = 0
-    for k in eachindex(t)
+    for k ∈ eachindex(t)
         c = t[k]
         depth += c == '(' ? 1 : c == ')' ? -1 : 0
         depth == 0 && return k == lastindex(t)
@@ -257,12 +264,11 @@ function _closes_at_end(t::AbstractString)
     return false
 end
 
-# Splits the text before each character that is not a subscript digit or a prime: the
-# names of a germ whose atoms are written side by side.
+# Splits the text before each character that is not a subscript digit or a prime
 function _split_names(t::AbstractString)
     tokens = String[]
     buffer = IOBuffer()
-    for c in t
+    for c ∈ t
         if !Complexes._is_modifier(c) && position(buffer) > 0
             push!(tokens, String(take!(buffer)))
         end
@@ -272,11 +278,11 @@ function _split_names(t::AbstractString)
     return tokens
 end
 
-# The index of the simple written `text` in the germ G with the settings N; `context` is
-# the expression read, for the messages.
+# Returns the index of the simple written `text` in the germ `G` with the settings `N`
+# The keyword argument `context` is the expression read, used for the messages
 function _parse_simple(G::AbstractGerm, N::Notation, text::AbstractString; context::AbstractString = text)
     t = _strip_parentheses(text)
-    isempty(t) && throw(ArgumentError("cannot read \"$context\": an empty simple"))
+    isempty(t) && throw(ArgumentError("cannot read \"$context\" (empty simple)"))
     t == N.identity && return Int32(0)
     N.garside_symbol !== nothing && t == N.garside_symbol && return _garside_element(G)
     names = Complexes._atom_names(N, natoms(G))
@@ -285,12 +291,12 @@ function _parse_simple(G::AbstractGerm, N::Notation, text::AbstractString; conte
     end
     tokens = any(in(_ATOM_SEPARATORS), t) ? split(t, collect(_ATOM_SEPARATORS); keepempty = false) :
              all(Complexes._is_self_delimiting, names) ? _split_names(t) : [t]
-    index = Dict{String, Int}(names[a] => a for a in eachindex(names))
-    w = Int[_atom_of(index, names, tok, context) for tok in tokens]
+    index = Dict{String, Int}(names[a] => a for a ∈ eachindex(names))
+    w = Int[_atom_of(index, names, tok, context) for tok ∈ tokens]
     return _word_product(G, w, "cannot read \"$context\"")
 end
 
-# The atom named `tok`, or of index `tok`.
+# Returns the atom named `tok`, or of index `tok`
 function _atom_of(index::Dict{String, Int}, names::Vector{String}, tok::AbstractString, context::AbstractString)
     a = get(index, tok, 0)
     a > 0 && return a
@@ -299,11 +305,17 @@ function _atom_of(index::Dict{String, Int}, names::Vector{String}, tok::Abstract
     throw(ArgumentError("cannot read \"$context\": no atom named \"$tok\" (the germ has $(length(names)) atoms)"))
 end
 
-# ------------------------------------------------------------------------------------
-# The germs as monoids of the modules of the complexes layer: their elements are the
-# labels of the terms, written as words, read from their written form, multiplied in the
-# germ (a product that is not a simple is not a label), and handed to the user as
-# GermElements, which act on the sides of the elements of the modules.
+# -------------------------------------------------------------------------------- #
+# Monoids induced by germs, for use in the free modules of the Complexes submodule #
+# -------------------------------------------------------------------------------- #
+
+# In the Complexes submodule, the elements of a monoid M, appearing as σ and τ in the terms c·σ[x]τ of the free module ℤM[X] on some basis X, are encoded by integers; in the case of a germ, this integer is the index of a simple.
+# The Complexes submodule handles these integers through the following functions, with specific method defined for germs:
+# - _label_writer, _write_label and _digit_labels write a label as a word in the atoms, following the fixed notation;
+# - _read_label reads a label from its displayed form;
+# - _label_product multiplies two labels in the germ (nothing if the product is not a simple);
+# - _label_value and _label_code convert a label into a GermElement, and back;
+# - left and right actions of a GermElement on the elements of the modules.
 
 Complexes._label_writer(G::AbstractGerm, N::Notation) = _SimpleWriter(G, N)
 Complexes._write_label(io::IO, w::_SimpleWriter, l::Integer) = _write_simple(io, w, l)
@@ -314,9 +326,9 @@ Complexes._label_product(G::AbstractGerm, a::Integer, b::Integer) =
     iszero(a) ? Int32(b) : iszero(b) ? Int32(a) : product(G, a, b)
 Complexes._label_value(G::AbstractGerm, l::Int32) = GermElement(G, l; check = false)
 
-# Signature line, counted only by some compiled instances in the coverage of Julia.
+# The first line is counted only by some compiled instances in the coverage of Julia
 function Complexes._label_code(G::AbstractGerm, s::GermElement)  # COV_EXCL_LINE
-    s.germ === G || throw(ArgumentError("the element $s is not one of the germ of the module"))
+    s.germ === G || throw(ArgumentError("$s is not an element of the germ of the module"))
     return s.index
 end
 

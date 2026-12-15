@@ -9,7 +9,7 @@ using Test
 # A copy of a tabulated germ with one table replaced (the constructor of the structure
 # does not check anything, which is what these tests need).
 altered(T::GarsideHomology.TableGerm{K}; lcms = T.atom_lcms, descents = T.descents, lengths = T.lengths) where {K} =
-    GarsideHomology.TableGerm{K}(T.natoms, lengths, descents, T.right_covers, T.left_quotients, lcms, T.lex_ranks)
+    GarsideHomology.TableGerm{K}(T.natoms, lengths, descents, T.right_covers, T.atom_complements, lcms, T.lex_ranks)
 
 # The same germ with its atoms permuted: atom a of the result is atom π[a] of T.
 function permute_atoms(T, π)

@@ -9,14 +9,14 @@
 # germ.
 
 # The writer of the labels of a monoid with the settings N, computed once for a display.
-struct _NumberedLabels
+struct _IndexedLabels
     identity::String
 end
-_label_writer(::AbstractMonoid, N::Notation) = _NumberedLabels(N.identity)
-_write_label(io::IO, w::_NumberedLabels, l::Integer) = iszero(l) ? print(io, w.identity) : print(io, l)
+_label_writer(::AbstractMonoid, N::Notation) = _IndexedLabels(N.identity)
+_write_label(io::IO, w::_IndexedLabels, l::Integer) = iszero(l) ? print(io, w.identity) : print(io, l)
 
 # Whether the written labels can begin with a digit, so that a coefficient needs a marker.
-_digit_labels(::_NumberedLabels) = true  # COV_EXCL_LINE (a constant, folded by the compiler)
+_digit_labels(::_IndexedLabels) = true  # COV_EXCL_LINE (a constant, folded by the compiler)
 
 # The label written `text` (`context`, the expression read, for the messages).
 function _read_label(::AbstractMonoid, N::Notation, text::AbstractString, context::AbstractString)

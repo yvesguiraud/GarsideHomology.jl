@@ -21,13 +21,14 @@ For simples `σ` and `τ`, the product `στ` (resp. right complement `σ \\ τ`
 A `TableGerm` is built by the function [`tabulate`](@ref), or by the constructor `TableGerm(R, identity)` where `R` is a matrix containing the right covers. It can also be built by the constructor `TableGerm(G)` for any germ `G` whose simples are all indexed. The tables are written only by the constructor, so that a `TableGerm` can be read by several threads at once.
 """
 struct TableGerm{K} <: AbstractGerm
-    natoms::Int
+    # The data corresponding to the simple s is at the position s + 1 (see _ix) in the vectors and in the columns of the matrices. An undefined value is marked as -1.
+    natoms::Int                          # the number N of atoms
     lengths::Vector{UInt8}               # lengths[s + 1] = ℓ(s)
-    descents::Vector{StaticBitSet{K}}    # descents[s + 1]
-    right_covers::Matrix{Int32}          # right_covers[a, s + 1] = sa, or -1
-    left_quotients::Matrix{Int32}        # left_quotients[a, ν + 1] = a \ ν, or -1
-    atom_lcms::Matrix{NTuple{2, Int32}}  # atom_lcms[a, ω + 1] = (ω ∨ a, ω \ (ω ∨ a))
-    lex_ranks::Vector{Int32}             # lex_ranks[s + 1]
+    descents::Vector{StaticBitSet{K}}    # descents[s + 1]: the left descents of s (the atoms a ≼ s)
+    right_covers::Matrix{Int32}          # right_covers[a, s + 1] = sa if simple, or -1 otherwise
+    atom_complements::Matrix{Int32}      # atom_complements[a, s + 1] = a \ s if a ≼ s, or -1 otherwise
+    atom_lcms::Matrix{NTuple{2, Int32}}  # atom_lcms[a, ω + 1] = (ω ∨ a, ω \ (ω ∨ a)), and (ω, 0) if a ≼ ω
+    lex_ranks::Vector{Int32}             # lex_ranks[s + 1]: rank of the smallest word of s in the lexicographic order
 end
 
 @inline _ix(s::Integer) = Int(s) + 1
@@ -63,7 +64,7 @@ function product(G::TableGerm, σ::Integer, τ::Integer)
         v = R[y, _ix(x)]
         return v < 0 ? nothing : v
     end
-    Q = G.left_quotients
+    Q = G.atom_complements
     while !iszero(y)
         a = first(G.descents[_ix(y)])
         x = R[a, _ix(x)]
@@ -79,7 +80,7 @@ function ldiv(G::TableGerm, σ::Integer, τ::Integer)
     x, y = Int32(σ), Int32(τ)
     iszero(x) && return y
     x == y && return Int32(0)
-    Q = G.left_quotients
+    Q = G.atom_complements
     if x <= G.natoms    # σ is an atom
         v = Q[x, _ix(y)]
         return v < 0 ? nothing : v
@@ -103,7 +104,7 @@ Base.:(==)(G::TableGerm, H::TableGerm) =
     G.lengths == H.lengths &&
     G.descents == H.descents &&
     G.right_covers == H.right_covers &&
-    G.left_quotients == H.left_quotients &&
+    G.atom_complements == H.atom_complements &&
     G.atom_lcms == H.atom_lcms &&
     G.lex_ranks == H.lex_ranks
 
@@ -253,7 +254,7 @@ function _tabulate(R0::AbstractMatrix{<:Integer}, identity::Integer, timings)
                                    "times $u give $ν")
         Q[a, ν] = u
     end
-    t = _mark!(timings, :left_quotients, t)
+    t = _mark!(timings, :atom_complements, t)
     maximal = [x for x ∈ 1:n if all(iszero, view(R, :, x))]
     length(maximal) == 1 ||
         _tab_error("not bounded: $(length(maximal)) simples without right cover ($(first(maximal, 5)))")

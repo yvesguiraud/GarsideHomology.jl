@@ -178,7 +178,7 @@ import Chevie
         R, identity = ext._right_covers(monoids["B*(A₃)"], timings)
         G, _ = GarsideHomology._tabulate(R, identity, timings)
         @test first.(timings) == [:enumeration, :covers, :input, :lengths, :right_cancellation,
-                                  :left_covers, :left_quotients, :bounded, :canonical,
+                                  :left_covers, :atom_complements, :bounded, :canonical,
                                   :lex_ranks, :tables, :lcms]
         @test all(>=(0), last.(timings))
         @test G == GarsideHomology.TableGerm(monoids["B*(A₃)"])
