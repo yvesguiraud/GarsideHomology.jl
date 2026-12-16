@@ -59,7 +59,7 @@ end
         lcms = copy(T.atom_lcms)
         lcms[1, 1] = (st, st)
         @test GarsideHomology.verify(altered(T; lcms)) === nothing
-        @test_throws "does not divide the common multiple" GarsideHomology.verify(altered(T; lcms); full = true)
+        @test_throws "does not left-divide the common multiple" GarsideHomology.verify(altered(T; lcms); full = true)
         # A descent too many for st.
         descents = copy(T.descents)
         descents[st + 1] = GarsideHomology.StaticBitSet{1}([1, 2])

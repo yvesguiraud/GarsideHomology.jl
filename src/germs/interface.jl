@@ -5,7 +5,7 @@
 """
     AbstractGerm <: GarsideHomology.Complexes.AbstractMonoid
 
-`AbstractGerm` is the supertype of the germs of Garside monoids, in the sense of [Dehornoy, Digne, Godelle, Krammer, Michel, *Foundations of Garside Theory* (2015), Chapter VI]. A germ contains the simples, fixing their indices, and operations on them: the partial product, the right complements and right lcms.
+The abstract type of the germs of Garside monoids, in the sense of [Dehornoy, Digne, Godelle, Krammer, Michel, *Foundations of Garside Theory* (2015), Chapter VI]. A germ contains the simples, fixing their indices, and operations on them: the partial product, the right complements and right lcms.
 
 # Indices of the simples
 
@@ -135,7 +135,7 @@ Tests whether `σ ≼ τ` holds. The generic method calls [`ldiv`](@ref), unless
 function is_left_divisor(G::AbstractGerm, σ::Integer, τ::Integer)
     iszero(σ) && return true
     σ == τ && return true
-    σ <= natoms(G) && return Int(σ) in left_descents(G, τ)
+    σ <= natoms(G) && return Int(σ) ∈ left_descents(G, τ)
     length(G, σ) < length(G, τ) || return false
     return ldiv(G, σ, τ) !== nothing
 end
@@ -149,7 +149,7 @@ function word(G::AbstractGerm, σ::Integer)
     n = length(G, σ)
     w = Vector{Int32}(undef, n)
     τ = Int32(σ)
-    for k in 1:n
+    for k ∈ 1:n
         D = left_descents(G, τ)
         isempty(D) && throw(ArgumentError("simple $τ of length > 0 without left descent"))
         a = Int32(first(D))

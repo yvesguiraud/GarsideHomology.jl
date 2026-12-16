@@ -304,7 +304,7 @@ function lcm_atom(G::CoxeterGerm{n}, ω::Integer, a::Integer) where {n}  # COV_E
 end
 
 # Returns the right lcm of the simples x and y
-# Computed by induction, from the lcms of pairs of atoms a ∨ b = a(bab…), , where bab… is the alternating word of length mₐ_b − 1
+# Computed by induction, from the lcms of pairs of atoms a ∨ b = a(bab…), where bab… is the alternating word of length m_ab − 1
 function _lcm(G::CoxeterGerm{n}, x::Int32, y::Int32) where {n}
     is_left_divisor(G, y, x) && return x
     is_left_divisor(G, x, y) && return y

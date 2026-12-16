@@ -46,7 +46,7 @@ Base.isone
 atoms
 ```
 
-# Operations and relations on simples
+## Operations and relations on simples
 
 ```@docs
 product

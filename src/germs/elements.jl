@@ -5,7 +5,7 @@
 """
     GermElement{G <: AbstractGerm}
 
-The type of elements of a germ `G`, that is, of the simples of the monoid described by `G`. A `GermElement` contains the germ and the index of the corresponding simple in the germ.
+The concrete type of elements of a germ `G`, that is, of the simples of the monoid described by `G`. A `GermElement` contains the germ and the index of the corresponding simple in the germ.
 
 The operations on an `s::GermElement{G}` are:
 - [`word`](@ref)`(s)`: the smallest word representing `s`;
