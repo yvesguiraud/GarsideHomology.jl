@@ -77,9 +77,6 @@ Given a ``x = x₁|⋯|xₙ``, we define by induction on ``1≤i≤n`` the set `
 
 We say that ``x`` is _decreasing_ (for ``≤_ω``) if ``Iᵢ(x)≠∅`` holds for every ``1≤i≤n``, in which case we denote by ``μᵢ(x)`` the smallest element of ``Iᵢ(x)`` for ``≤_{x₁…x_{i-1}}``. If ``x`` is decreasing, we say that it is _minimal_ if ``x₁…xᵢ = x₁…x_{i-1} ∨ μᵢ(x)`` holds for every ``1≤i≤n``. The generating cells of the lcm resolution are precisely the generating cells of the Garside complex that are decreasing and minimal.
 
-In the package, the construction builds by induction these generating cells as a tree. We fix an already built generating cell ``x=x₁|⋯|xₙ``, associated to the atoms ``μ₁(x),…,μₙ(x)``. We consider all the atoms ``α`` that do not divide ``x₁…xₙ`` and that are smaller than each ``μᵢ(x)`` for the order ``≤_{x₁…x_{i-1}}``; then, we keep only those ``α`` that are the smallest for ``≤_{x₁…xₙ}`` among those that divide ``x₁…xₙ∨α``; each such ``α`` then gives a new generating cell ``x₁|⋯|xₙ|x_{n+1}``, where ``x_{n+1}`` is the right complement of ``x₁…xₙ`` in ``x₁…xₙ∨α``.
-
-
 The package builds the generating cells as a tree, by induction on the degree. We fix an already built generating cell ``x=x₁|⋯|xₙ``, associated with the atoms ``μ₁(x),…,μₙ(x)``. We consider the atoms ``α`` that
 - do not divide ``x₁…xₙ``,
 - are strictly smaller, for every ``1≤i≤n`` and for the order ``≤_{x₁…x_{i-1}}``, than ``μᵢ(x)``,

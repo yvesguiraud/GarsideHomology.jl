@@ -4,9 +4,9 @@
 CurrentModule = GarsideHomology
 ```
 
-The cells of an lcm resolution are the nodes of a tree, indexed by integers. A [`Cell`](@ref) holds an index together with its tree.
+The generating cells of an lcm resolution are stored as the nodes of a tree, indexed by integers. A [`Cell`](@ref) contains such an index together with the tree.
 
-Exported: `Cell`, `ncells`, `cell_weight`, `cell_degree`, `atom_sequence`. The other names are public only.
+Exported names: `Cell`, `ncells`, `cell_weight`, `cell_degree`, `atom_sequence`. The other names are public only.
 
 ## Generating cells
 
@@ -28,7 +28,7 @@ ncells
 
 ### Accessors of the tree
 
-These functions read the tree by the indices of the cells.
+These functions read information on generating cells of the tree from their index.
 
 ```@docs
 cell_range
@@ -44,7 +44,7 @@ admissible_atoms
 
 ### Projection
 
-The projection computes the boundaries of the cells. Its names are provisional.
+The projection computes the boundaries of the generating cells. The names in this section are provisional.
 
 ```@docs
 ChainTree

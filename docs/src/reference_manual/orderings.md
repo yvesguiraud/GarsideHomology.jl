@@ -4,9 +4,9 @@
 CurrentModule = GarsideHomology
 ```
 
-An ordering of the lcms chooses the resolution: `ComplementDeglex()`, the default, gives the reduced resolution, and `TrivialPreorder()` gives that of Dehornoy and Lafont.
+The construction of the lcm resolution depends on an ordering, given as a parameter. With the preorder `ComplementDeglex()`, the default, the result is the reduced lcm resolution. With `TrivialPreorder()`, it is the order resolution of Dehornoy and Lafont [DL03].
 
-Exported: `LCMOrdering`, `ComplementDeglex`, `TrivialPreorder`, `FunctionPreorder`. Public only: the names of the section For developers.
+Exported names: `LCMOrdering`, `ComplementDeglex`, `TrivialPreorder`, `FunctionPreorder`. The other names are public only.
 
 ## Orderings
 
@@ -24,7 +24,7 @@ FunctionPreorder
 
 ## For developers
 
-These names serve to write a new preorder.
+The following type and functions are used to define a new preorder.
 
 ```@docs
 AbstractLCMPreorder
