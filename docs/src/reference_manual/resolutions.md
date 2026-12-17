@@ -1,36 +1,34 @@
-# Resolutions
+# LCM resolutions
 
 ```@meta
 CurrentModule = GarsideHomology
 ```
 
-Exported: `lcm_resolution`, `certify`. The other names are public only.
+The page [LCM resolutions](../user_guide/resolutions.md) describes the construction of an lcm resolution of a germ of a Garside monoid, with an lcm ordering given as parameter. The generating cells of the resolution are described on the page [Generating cells](cells.md).
 
-## Resolutions
+Exported names: `lcm_resolution`, `certify`. The other names are public only.
+
+## Types for lcm resolutions
+
+```@docs
+LCMResolution
+CellBasis
+```
+
+## Construction and interface for lcm resolutions
 
 ```@docs
 lcm_resolution
-LCMResolution
-CellBasis
 cell_tree
 ```
 
-A cell of a resolution `P` is given by its written form, `Cell(P, "2|12")`, or by its letters, `Cell(P, G(2), G(1, 2))` (see [`Cell`](@ref)). Calling the resolution gives the elements of its modules: `P(x)` is the generator `[x]` of a cell `x`, `P("2|12")` and `P(G(2), G(1, 2))` are the generator `[2|12]`, and `P("2×1[2]1 - [1]")` reads an element from its written form. These methods, and the differential, are documented with [`AbstractChainComplex`](@ref), on the page [Complexes](complexes.md).
-
-## Certificates
+## Certificates and snapshots
 
 ```@docs
-certify
 ResolutionCertificate
+certify
 is_correct
 is_minimal
 is_linear
-```
-
-The check of d² = 0 alone, [`is_square_zero`](@ref), is documented on the page [Complexes](complexes.md).
-
-## For developers
-
-```@docs
 write_snapshot
 ```

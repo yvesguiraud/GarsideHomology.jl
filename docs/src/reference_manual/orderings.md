@@ -1,4 +1,4 @@
-# Orderings
+# LCM orderings
 
 ```@meta
 CurrentModule = GarsideHomology

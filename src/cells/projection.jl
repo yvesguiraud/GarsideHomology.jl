@@ -154,10 +154,10 @@ end
 @inline _phi(hl, y::Int32, z::Int32, k::Int) = k <= length(hl) ? hl[k] : (k == length(hl) + 1 ? y : z)
 
 """
-    lcm_projection!(P::LCMProjectionData, x::Integer) -> AbstractVector{BimoduleTerm}
-    lcm_projection!(P::LCMProjectionData, letters::AbstractVector{<:Integer}) -> AbstractVector{BimoduleTerm}
+    lcm_projection!(data::LCMProjectionData, x::Integer) -> AbstractVector{BimoduleTerm}
+    lcm_projection!(data::LCMProjectionData, letters::AbstractVector{<:Integer}) -> AbstractVector{BimoduleTerm}
 
-Returns the projection ``p(x)`` of the chain ``x`` of the Garside complex onto the generating cells (see [`LCMProjectionData`](@ref)), as a combination of terms ``c·σ[y]τ``, where the ``y`` are generating cells of the same degree as ``x``. The chain ``x`` is given by its index `x` in the tree of the chains `P.chains`, or by the list of its letters.
+Returns the projection ``p(x)`` of the chain ``x`` of the Garside complex onto the generating cells (see [`LCMProjectionData`](@ref)), as a combination of terms ``c·σ[y]τ``, where the ``y`` are generating cells of the same degree as ``x``. The chain ``x`` is given by its index `x` in the tree of the chains `data.chains`, or by the list of its letters.
 
 The result is in normal form: its terms are sorted, the terms with the same ``σ``, ``y`` and ``τ`` are summed, and no coefficient is zero. The result is a view of the memo, which is valid until the next call. The computation adds the chains that it needs to the tree of the chains, and their projections to the memo.
 """
@@ -245,7 +245,7 @@ function _project_redundant!(buf, P::LCMProjectionData, h::Int32, y::Int32, z::I
 end
 
 """
-    lcm_boundary(P::LCMProjectionData, x::Integer) -> Vector{BimoduleTerm}
+    lcm_boundary(data::LCMProjectionData, x::Integer) -> Vector{BimoduleTerm}
 
 Returns the boundary ``dx`` of the generating cell ``x = x_1|⋯|x_n`` of index `x` in the lcm resolution. If ``n ≥ 1``, this boundary is the projection of the boundary of ``x`` in the Garside complex, that is, ``dx = \\sum_{i=0}^{n} (-1)^i p(d_i x)``, where:
 - the faces of ``x`` are ``d_0 x = x_1[x_2|⋯|x_n]``, ``d_i x = [x_1|⋯|x_i x_{i+1}|⋯|x_n]`` for ``1 ≤ i ≤ n - 1``, and ``d_n x = [x_1|⋯|x_{n-1}]x_n``;

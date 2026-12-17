@@ -1,4 +1,4 @@
-# Homology
+# Homology of monoids
 
 ```@meta
 CurrentModule = GarsideHomology

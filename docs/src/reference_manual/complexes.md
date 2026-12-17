@@ -1,4 +1,4 @@
-# Complexes
+# The Complexes submodule
 
 ```@meta
 CurrentModule = GarsideHomology.Complexes
@@ -71,7 +71,7 @@ FinitelyGeneratedGradedModule
 FinitelyGeneratedGradedAbelianGroup
 ```
 
-The function `homology` is documented, with all its methods, on the page [Homology](homology.md).
+The function `homology` is documented, with all its methods, on the page [Homology of monoids](homology.md).
 
 ## For developers
 
