@@ -4,30 +4,32 @@
 CurrentModule = GarsideHomology
 ```
 
-The construction of the lcm resolution depends on an ordering, given as a parameter. With the preorder `ComplementDeglex()`, the default, the result is the reduced lcm resolution. With `TrivialPreorder()`, it is the order resolution of Dehornoy and Lafont [DL03].
+The construction of the lcm resolution depends on an lcm ordering, built from a preorder given as a parameter to the function [`lcm_resolution`](@ref). The page [`LCM resolutions`](../user_guide/resolutions.md) describes how the lcm ordering is used in the construction.
+
+The package proposes two prebuilt preorders:
+- the preorder `ComplementDeglex()`, the default, giving the reduced lcm resolution;
+- the preorder `TrivialPreorder()`, giving the order resolution of Dehornoy and Lafont [DL03].
 
 Exported names: `LCMOrdering`, `ComplementDeglex`, `TrivialPreorder`, `FunctionPreorder`. The other names are public only.
 
-## Orderings
+## The type of lcm orderings
 
 ```@docs
 LCMOrdering
 ```
 
-## Preorders
+## Types of preorders
 
 ```@docs
+AbstractLCMPreorder
 ComplementDeglex
 TrivialPreorder
 FunctionPreorder
 ```
 
-## For developers
-
-The following type and functions are used to define a new preorder.
+## Functions about preorders
 
 ```@docs
-AbstractLCMPreorder
 precedes
 extends_divisibility
 ```
