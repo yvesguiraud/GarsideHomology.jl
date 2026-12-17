@@ -19,10 +19,7 @@ The bases of the modules of an lcm resolution `P` (see [`basis`](@ref)`(P[n])`, 
 
 If `x` is a generating cell of degree `n`, then `P(x)` returns the corresponding generator ``[x]`` of the free module of degree `n`. This generator can also be obtained directly from the bar form or from the letters of `x`, as in `P("2|12")` and `P(G(2), G(1, 2))`.
 
-A generating cell `c` behaves as the sequence of its letters:
-- `c[i]` is the `i`-th letter of `c`, as a `GermElement`, and `c[end]` is its last letter;
-- `length(c)` is the degree of `c`;
-- `collect(c)` and the iteration over `c` give the letters of `c`, from the first one.
+A generating cell `c` can be indexed and iterated as a vector of `GermElement`s, e.g. using `c[i]`, `c[end]`, `length(c)`, `collect(c)` and `for x ∈ c`.
 
 The functions [`cell_weight`](@ref)`(c)`, [`cell_degree`](@ref)`(c)` and [`atom_sequence`](@ref)`(c)` return the weight of `c` (the product of its letters), its degree, and the sequence of the atoms that created it (which is its name in the snapshots).
 
@@ -69,7 +66,7 @@ cell_degree(c::Cell) = cell_degree(c.tree, c.index)
 """
     atom_sequence(c::Cell) -> Vector{GermElement}
 
-Returns the sequence of the atoms ``α_1, …, α_n`` that created the generating cell `c = x₁|⋯|xₙ` and its ancestors, as `GermElement`s: for every ``1 ≤ i ≤ n``, the atom ``α_i`` created ``x_1|⋯|x_i`` from ``x_1|⋯|x_{i-1}``, so that ``x_1⋯x_i = (x_1⋯x_{i-1}) ∨ α_i`` holds (see [`CellTree`](@ref)). This sequence is the name of `c` in the snapshots (for example, `7.3.12`).
+Returns the sequence of the atoms ``α_1, …, α_n`` that created the generating cell `c` ``= x₁|⋯|xₙ``: for every ``1 ≤ i ≤ n``, the atom ``α_i`` created ``x_1|⋯|x_i`` from ``x_1|⋯|x_{i-1}``, so that ``x_1…x_i = (x_1…x_{i-1}) ∨ α_i`` holds (see [`CellTree`](@ref)). This sequence is the name of `c` in the snapshots.
 """
 atom_sequence(c::Cell) = [GermElement(c.tree.germ, a; check = false) for a ∈ atom_sequence(c.tree, c.index)]
 
@@ -110,8 +107,8 @@ Base.show(io::IO, c::Cell) = _write_cell(io, _CellWriter(c.tree, notation(io)), 
 # Reading #
 # ------- #
 
-# Returns the generating cell of T whose letters are the simples of `letters`, and throws an ArgumentError naming `context` if there is none
-# Computed by induction on the degree, from the generating cell of degree 0: the children of a generating cell have distinct letters, since an atom is not kept if its right lcm with the weight is that of an elder sibling
+# Returns the generating cell of T whose letters are the simples of `letters`, and throws an ArgumentError if there is no such generating cell
+# Computed by induction on the degree: the children of a generating cell have distinct letters, since an atom is not kept if its right lcm with the weight is that of an elder sibling
 function _cell_of_letters(T::CellTree, letters, context::AbstractString)
     x = 1
     for s ∈ letters

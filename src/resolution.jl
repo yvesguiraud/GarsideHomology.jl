@@ -137,7 +137,7 @@ Its tensor products by modules of coefficients (`homology(R, M)`, `homology(R, â
 
 The main uses are:
 - `lcm_resolution(G)`, the reduced resolution ([`ComplementDeglex`](@ref));
-- `lcm_resolution(G, LCMOrdering(TrivialPreorder(); root_order = p))`, the order resolution of Dehornoy and Lafont for the order `p` of the atoms;
+- `lcm_resolution(G, LCMOrdering(TrivialPreorder(); root_order = atoms))`, the order resolution of Dehornoy and Lafont for the order of the atoms given by `atoms`;
 - with Chevie loaded, `lcm_resolution(M, ordering)` for a `BraidMonoid` or a `DualBraidMonoid` `M` of Chevie, which is the resolution of its germ, `lcm_resolution(germ(M), ordering)` ([`germ`](@ref)).
 
 The method with a germ drops the memo of the projection at the end. The method with data `P` reads the boundaries from these data, built by the caller, who keeps the memo.

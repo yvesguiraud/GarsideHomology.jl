@@ -9,7 +9,7 @@
 
 The abstract type of the preorders of an [`LCMOrdering`](@ref). Such a preorder gives, for every simple ``ω``, a total preorder on the right lcms ``ω ∨ α`` of ``ω`` with the atoms ``α`` that do not left-divide ``ω``. These right lcms are seen as elements of the interval ``[ω, Δ]``, that is, through their right complements ``ω \\backslash (ω ∨ α)``.
 
-A preorder `P` is given by the function [`precedes`](@ref)`(P, G, ω, x, y)`, where `x` and `y` are results of [`lcm_atom`](@ref)`(G, ω, α)`: this function tests whether `x` strictly precedes `y`. It must define a strict weak order on these results, that is, a relation that is irreflexive and transitive, and whose incomparability relation is also transitive. Two results such that neither precedes the other are *tied* (the construction of the lcm resolution then keeps the inherited order between them).
+A preorder is given by the function [`precedes`](@ref)`(preorder, G, ω, x, y)`, where `x` and `y` are results of [`lcm_atom`](@ref)`(G, ω, α)`: this function tests whether `x` strictly precedes `y`. It must define a strict weak order on these results, that is, a relation that is irreflexive and transitive, and whose incomparability relation is also transitive. Two results such that neither precedes the other are *tied* (the construction of the lcm resolution then keeps the inherited order between them).
 
 The preorder is *compatible with divisibility* at ``ω`` if, for all atoms ``α`` and ``β`` that do not left-divide ``ω``, the strict left divisibility ``ω ∨ α ≺ ω ∨ β`` implies that ``ω ∨ α`` strictly precedes ``ω ∨ β``. With a preorder that is compatible with divisibility, the construction keeps exactly one atom for each minimal right lcm, which gives the reduced construction (see [`extends_divisibility`](@ref)).
 
@@ -18,9 +18,9 @@ GarsideHomology provides three preorders: [`ComplementDeglex`](@ref) (the defaul
 abstract type AbstractLCMPreorder end
 
 """
-    precedes(P::AbstractLCMPreorder, G::AbstractGerm, ω::Integer, x, y) -> Bool
+    precedes(preorder::AbstractLCMPreorder, G::AbstractGerm, ω::Integer, x, y) -> Bool
 
-Tests whether `x` strictly precedes `y` for the preorder `P` at the simple `ω`. Here, `x` and `y` are results `(lcm = ω ∨ α, complement = ω \\ (ω ∨ α))` of [`lcm_atom`](@ref)`(G, ω, α)`, for atoms `α` that do not left-divide `ω`.
+Tests whether `x` strictly precedes `y` for `preorder` at the simple `ω`. Here, `x` and `y` are results `(lcm = ω ∨ α, complement = ω \\ (ω ∨ α))` of [`lcm_atom`](@ref)`(G, ω, α)`, for atoms `α` that do not left-divide `ω`.
 """
 function precedes end
 
@@ -30,6 +30,8 @@ function precedes end
 The concrete type of the preorder that compares the right lcms by the deglex order of their right complements: `x` strictly precedes `y` if [`isless_deglex`](@ref)`(G, x.complement, y.complement)` holds, that is, if the right complement of `x` is shorter than that of `y`, or if they have the same length and the representative word of the first one is smaller in the lexicographic order. This is the default preorder of an [`LCMOrdering`](@ref).
 
 Since the lengths are additive, that is, ``ℓ(ω ∨ α) = ℓ(ω) + ℓ(ω \\backslash (ω ∨ α))`` holds, this preorder is compatible with divisibility (see [`AbstractLCMPreorder`](@ref)). Two atoms are tied only if they have the same right lcm with ``ω``, so that the inherited order only chooses which atom represents this right lcm. This preorder gives the reduced lcm resolution.
+
+At the identity, the right complements are the atoms themselves, so that two distinct atoms are never tied: with this preorder, the order of the root has no effect on the generating cells (see [`LCMOrdering`](@ref)).
 
 Comparing the right lcms themselves in the deglex order would not be appropriate: the smallest representative word of ``ω ∨ α`` often starts with ``α``, so that this order would follow the order of the atoms, rather than the structure of the interval ``[ω, Δ]``.
 """
@@ -41,7 +43,7 @@ precedes(::ComplementDeglex, G::AbstractGerm, ω::Integer, x, y) =
 """
     TrivialPreorder() <: AbstractLCMPreorder
 
-The concrete type of the preorder in which all the right lcms are tied, so that the construction keeps the order of the root everywhere. If `p` is an order of the atoms, then `LCMOrdering(TrivialPreorder(); root_order = p)` gives the order resolution of Dehornoy and Lafont for `p`. This preorder is compatible with divisibility only at the simples ``ω`` such that no two right lcms ``ω ∨ α`` and ``ω ∨ β`` satisfy ``ω ∨ α ≺ ω ∨ β``.
+The concrete type of the preorder in which all the right lcms are tied, so that the construction keeps the order of the root everywhere. If `atoms` lists the atoms in increasing order, then `LCMOrdering(TrivialPreorder(); root_order = atoms)` gives the order resolution of Dehornoy and Lafont for this order. This preorder is compatible with divisibility only at the simples ``ω`` such that no two right lcms ``ω ∨ α`` and ``ω ∨ β`` satisfy ``ω ∨ α ≺ ω ∨ β``.
 """
 struct TrivialPreorder <: AbstractLCMPreorder end
 
@@ -68,22 +70,24 @@ precedes(P::FunctionPreorder, G::AbstractGerm, ω::Integer, x, y) = P.lt(G, ω, 
 """
     LCMOrdering(preorder::AbstractLCMPreorder = ComplementDeglex(); root_order = nothing)
 
-The concrete type of the orderings of lcm resolutions. An ordering contains the data that determine the generating cells of the lcm resolution of a germ and their matching:
+The concrete type of the orderings of lcm resolutions. An lcm ordering contains the data that determine the generating cells of the lcm resolution of a germ and their matching:
 - a preorder on the right lcms with the atoms (see [`AbstractLCMPreorder`](@ref));
-- the order of the atoms at the root, given as the list of the atoms in increasing order, which must be a permutation of `1:N` (the default value `nothing` stands for the order `1:N` of the germ).
+- the *order of the root*, a total order on the atoms, given by the keyword argument `root_order` as the list of the atoms in increasing order, which must be a permutation of `1:N` (the default value `nothing` stands for the order `1:N` of the atoms in the germ).
 
-The generating cells are built as a tree, by induction on the degree (see [`CellTree`](@ref)). Each generating cell ``x`` comes with a list of *admissible atoms*, in the *inherited order*: for the generating cell of degree 0, this list contains all the atoms, in the order of the root. If ``x`` has weight ``ω`` and admissible atoms ``α_1, …, α_k``, in the inherited order, then the children of ``x`` are obtained as follows:
+The generating cells are built as a tree, by induction on the degree (see [`CellTree`](@ref)). Each generating cell ``x`` comes with a list of *admissible atoms*, in the *inherited order*: for the generating cell of degree ``0``, this list contains all the atoms, in the order of the root. If ``x`` has weight ``ω`` and admissible atoms ``α_1, …, α_k``, in the inherited order, then the children of ``x`` are obtained as follows:
 1. the list ``α_1, …, α_k`` is sorted by the preorder at ``ω``, tied atoms keeping the inherited order; let ``γ_1, …, γ_k`` be the sorted list;
 1. the atom ``γ_j`` is kept if no atom ``γ_i`` with ``i < j`` left-divides ``ω ∨ γ_j``;
 1. if ``β_1, …, β_m`` are the kept atoms, in that order, then, for every ``1 ≤ j ≤ m``, the atom ``β_j`` gives a child of ``x`` of weight ``ω ∨ β_j``, whose last letter is the right complement ``ω \\backslash (ω ∨ β_j)``, and whose admissible atoms are ``β_1, …, β_{j-1}``, in that order.
 
 The same data determine the matching of the chains of the Garside complex used by the projection (see [`lcm_splitting`](@ref)).
 
-The two main orderings are:
+The two main lcm orderings are:
 - `LCMOrdering()`, the default, which gives the reduced lcm resolution (see [`ComplementDeglex`](@ref));
-- `LCMOrdering(TrivialPreorder(); root_order = p)`, which gives the order resolution of Dehornoy and Lafont for the order `p` of the atoms (see [`TrivialPreorder`](@ref)).
+- `LCMOrdering(TrivialPreorder(); root_order = atoms)`, which gives the order resolution of Dehornoy and Lafont for the order on the atoms given by `atoms` (see [`TrivialPreorder`](@ref)).
 
-The order of the root only matters for the atoms that are tied by the preorder. With `ComplementDeglex`, two atoms are tied only if they have the same right lcm, and the order of the root only changes which atom represents this right lcm.
+The order of the root is only used at step 1 for the generating cell of degree ``0``, where it orders the atoms that are tied by the preorder at the identity. The lists of admissible atoms of the other generating cells inherit their order from the comparisons made at the previous degrees. In particular:
+- with `TrivialPreorder`, all the atoms are tied at every simple, and the order of the root is kept everywhere;
+- with `ComplementDeglex`, two distinct atoms are never tied at the identity, since the right complements are then the atoms themselves, compared in the order `1:N` of the atoms in the germ: hence the order of the root has no effect on the generating cells.
 """
 struct LCMOrdering{P <: AbstractLCMPreorder}
     preorder::P
@@ -132,9 +136,9 @@ end
 # ------------------------------- #
 
 """
-    extends_divisibility(P::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_indices(G)) -> Bool
+    extends_divisibility(preorder::AbstractLCMPreorder, G::AbstractGerm, ωs = _simple_indices(G)) -> Bool
 
-Tests whether the preorder `P` is compatible with divisibility (see [`AbstractLCMPreorder`](@ref)) at every simple `ω` of `ωs` (by default, all the simples of `G`), that is, whether, for all atoms ``α`` and ``β`` that do not left-divide ``ω``, the strict left divisibility ``ω ∨ α ≺ ω ∨ β`` implies that ``ω ∨ α`` strictly precedes ``ω ∨ β``.
+Tests whether `preorder` is compatible with divisibility (see [`AbstractLCMPreorder`](@ref)) at every simple `ω` of `ωs` (by default, all the simples of `G`), that is, whether, for all atoms ``α`` and ``β`` that do not left-divide ``ω``, the strict left divisibility ``ω ∨ α ≺ ω ∨ β`` implies that ``ω ∨ α`` strictly precedes ``ω ∨ β``.
 
 If the preorder of an ordering is compatible with divisibility, then the construction keeps exactly one atom for each minimal right lcm. The test does not depend on the tree of the construction: a preorder that is not compatible with divisibility may still give a reduced resolution, if the pairs of atoms that break the condition never appear in the same list of admissible atoms.
 

@@ -7,19 +7,19 @@
 """
     ChainTree(T::CellTree)
 
-The concrete type of the prefix trees of chains of the Garside complex used by the projection of an lcm resolution (see [`LCMProjectionData`](@ref)). Here, a *chain* of degree ``n`` is a sequence ``x_1|⋯|x_n`` of nontrivial simples whose product ``x_1⋯x_n`` is a simple, that is, a generating cell of the Garside complex.
+The concrete type of the prefix trees of chains of the Garside complex used by the projection of an lcm resolution (see [`LCMProjectionData`](@ref)). Here, a *chain* of degree ``n`` is a sequence ``x_1|⋯|x_n`` of nontrivial simples whose product ``x_1…x_n`` is a simple, that is, a generating cell of the Garside complex.
 
 The node of a chain ``x_1|⋯|x_n`` of degree ``n ≥ 1`` has the following data:
 - its parent, the node of the chain ``x_1|⋯|x_{n-1}``;
-- its letter ``x_n``;
-- its degree ``n``.
+- its last letter, ``x_n``;
+- its degree, ``n``.
 
 The constructor `ChainTree(T)` returns the tree whose nodes are the generating cells of `T`, with the same indices; the other chains are added to the tree when the projection needs them. Hence, a chain is a generating cell of `T` if, and only if, its index is at most `ncells(T)`.
 """
 struct ChainTree
     # Data of the node x at the position x in the vectors; the node 1 is the chain of degree 0
     parent::Vector{Int32}       # parent[x]: parent of the node x (0 for the node 1)
-    letter::Vector{Int32}       # letter[x]: last letter of the node x, a simple (0 for the node 1)
+    letter::Vector{Int32}       # letter[x]: last letter of the node x (0 for the node 1)
     degree::Vector{UInt8}       # degree[x]: degree of the node x
     index::Dict{UInt64, Int32}  # index[_chain_key(p, s)]: child of the node p by the letter s
     ncells::Int                 # number of generating cells, which are the nodes 1:ncells

@@ -2,13 +2,16 @@
 # Projection onto the generating cells #
 ########################################
 
-# The splitting of the chains whose parent is a generating cell (the matching), the memoised projection p of the Garside complex onto the generating cells, and the boundaries of the generating cells
-# Provisional names: the point of view will be fixed by the theory of the normalising homotopies of the article
+# Computation of the splitting x₁|⋯|xₙ₋₁|xₙ ↦ x₁|⋯|xₙ₋₁|yₙ|zₙ for x₁|⋯|xₙ₋₁ a generating cell of the lcm resolution, and xₙ a nontrivial simple such that x₁…xₙ is a simple: yₙ and zₙ are (possibly trivial) simples such that yₙzₙ = xₙ holds and either yₙ = 1, or x₁|⋯|xₙ₋₁|yₙ is a generating cell satisfying some minimality condition
+# The projection is computed from this splitting, and it is memoised
+# The boundary of a generating cell x of the lcm resolution is given as the projection pd(x) of its boundary in the Garside complex
+
+# Warning: all names here are provisional
 
 """
     BimoduleTerm(cell::Int32, left::Int32, right::Int32, coef::Int64)
 
-The concrete type of the terms ``c·σ[x]τ`` of a free ``ℤM``-bimodule, where ``M`` is the monoid of a germ: the generating cell or the chain ``x`` is given by its index `cell`, the simples ``σ`` and ``τ`` by their indices `left` and `right` (`0` for the identity), and the integer ``c`` by `coef`.
+The concrete type of the terms ``c·σ[x]τ`` of a free ``ℤM``-bimodule, where ``M`` is the monoid defined by a germ: the generating cell or the chain ``x`` is given by its index `cell`, the simples ``σ`` and ``τ`` by their indices `left` and `right` (`0` for the identity), and the integer ``c`` by `coef`.
 """
 struct BimoduleTerm
     cell::Int32
@@ -20,7 +23,7 @@ end
 # Returns the key used to sort the terms by (cell, left, right)
 _term_key(t::BimoduleTerm) = (UInt128(UInt32(t.cell)) << 64) | (UInt128(UInt32(t.left)) << 32) | UInt128(UInt32(t.right))
 
-# Puts the vector of terms buf in normal form, in place: the terms are sorted by (cell, left, right), the terms with the same (cell, left, right) are summed (with a check of overflow), and the terms with a zero coefficient are removed
+# Puts the vector of terms `buf` in normal form, in place: the terms are sorted by (cell, left, right), the terms with the same (cell, left, right) are summed (with a check of overflow), and the terms with a zero coefficient are removed
 function _normalise!(buf::Vector{BimoduleTerm})
     length(buf) <= 1 && return filter!(t -> !iszero(t.coef), buf)
     sort!(buf; by = _term_key)
@@ -92,14 +95,16 @@ The projection is defined recursively, using the matching given by [`lcm_splitti
 - if ``h`` is a generating cell and ``x`` is redundant, matched with the chain ``ϕx = h|y|z`` of degree ``n + 1``, then ``p(x) = (-1)^{n+1} \\sum_{i ≠ n} (-1)^i p(d_i ϕx)``, where the sum runs over the faces of ``ϕx`` (see [`lcm_boundary`](@ref)) except the ``n``-th one, which is ``[x]``;
 - if ``h`` is not a generating cell, then ``p(x) = \\sum λ s·p(c|tσ)``, where the sum runs over the terms ``λ·s[c]t`` of ``p(h)``.
 
+The last case expresses the right invariance of the projection, i.e. that ``p(h|σ) = p(p(h)⊙σ)`` holds, where ``⊙`` is defined on terms by ``s[x₁|⋯|xₙ]t ⊙ σ = s[x₁|⋯|xₙ|tσ]`` and extended by linearity.
+
 The recursion terminates if the matching is acyclic; otherwise, an `ArgumentError` is thrown.
 """
 struct LCMProjectionData{G <: AbstractGerm, O <: LCMOrdering}
     tree::CellTree{G, O}
     chains::ChainTree
-    memo_start::Vector{Int64}              # memo_start[x]: position of the first term of p(x) in arena
-    memo_length::Vector{Int32}             # memo_length[x]: number of terms of p(x), or -1 if not computed yet, or -2 if in progress
-    arena::Vector{BimoduleTerm}            # the terms of the computed projections, each p(x) being an interval
+    memo_start::Vector{Int64}              # memo_start[x]: position of the first term of p(x)
+    memo_length::Vector{Int32}             # memo_length[x]: number of terms of p(x) if computed; -1 if not computed yet, or -2 if in progress
+    arena::Vector{BimoduleTerm}            # the terms of the computed projections
     buffers::Vector{Vector{BimoduleTerm}}  # temporary vectors of terms, one for each depth of the recursion
 end
 

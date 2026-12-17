@@ -22,10 +22,10 @@ from `a` to `d` (Gauss_a to Gauss_d).
 - **Atoms**: indices 1, …, N in the order of `B.atoms` given by Chevie.
 - **Simple**: its smallest reduced word in the atoms for the lexicographic order, indices
   separated by dots (`2.1.3`); the identity is written `e`.
-- **Cell** x = [a₁|…|aₙ], with a₁⋯aⱼ = lcm(i₁, …, iⱼ), written in two ways:
+- **Cell** x = [a₁|⋯|aₙ], with a₁…aⱼ = lcm(i₁, …, iⱼ), written in two ways:
   - *atom sequence* (i₁, …, iₙ): `7.3.12`; the cell of degree 0 is written `-`;
   - *bar form*: `[1.2|3|2.1]`; the cell of degree 0 is written `[]`.
-- **Weight** π(x) = a₁⋯aₙ, written as a simple.
+- **Weight** π(x) = a₁…aₙ, written as a simple.
 - **Term** of dx: coef · σ · y · τ, with σ the simple on the left and τ the simple on the
   right; dₙ : Cₙ₊₁ → Cₙ, so a term of dx belongs to dₙ when x has degree n + 1.
 - **Coefficient**: signed integer, always with its sign (`+1`, `-1`, `+2`).
