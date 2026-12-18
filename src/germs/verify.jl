@@ -1,7 +1,11 @@
-# Verification of a germ whose simples are all numbered, and counts of multichains.
+########################################
+# Verification and invariants of germs #
+########################################
 
-# Calls f(ν) for each multiple ν of ω (ω included), by layers of increasing length along
-# the right covers; `marks` (one entry per simple) and `tag` avoid visiting twice.
+# For germs whose simples are all indexed: verification (the germ is well defined), counts of multichains, fingerprints, and Möbius function
+
+# Calls f(ν) for each right multiple ν of ω (including ω), by increasing length: the multiples of length ℓ + 1 are obtained as right covers of the multiples of length ℓ
+# Uses `marks` (one entry per simple) and `tag` to visit each multiple only once
 function _foreach_multiple(f, G::AbstractGerm, ω::Int32, marks::Vector{Int32}, tag::Int32,
                            layer::Vector{Int32}, next::Vector{Int32})
     N = natoms(G)
@@ -11,7 +15,7 @@ function _foreach_multiple(f, G::AbstractGerm, ω::Int32, marks::Vector{Int32}, 
     f(ω)
     while !isempty(layer)
         empty!(next)
-        for m in layer, a in 1:N
+        for m ∈ layer, a ∈ 1:N
             p = product(G, m, a)
             (p === nothing || marks[p + 1] == tag) && continue
             marks[p + 1] = tag
@@ -23,34 +27,35 @@ function _foreach_multiple(f, G::AbstractGerm, ω::Int32, marks::Vector{Int32}, 
     return nothing
 end
 
-# Calls f(σ, ν) for each pair σ ≼ ν of simples.
+# Calls f(σ, ν) for each pair σ ≼ ν of simples
 function _foreach_interval(f, G::AbstractGerm)
     marks = zeros(Int32, nsimples(G))
     layer, next = Int32[], Int32[]
-    for σ in _simple_numbers(G)
+    for σ ∈ _simple_indices(G)
         _foreach_multiple(ν -> f(σ, ν), G, σ, marks, σ + Int32(1), layer, next)
     end
     return nothing
 end
 
 """
-    count_multichains(G::AbstractGerm, m) -> Int
+    count_multichains(G::AbstractGerm, m::Integer) -> Int
 
-The number of multichains σ₁ ≼ σ₂ ≼ ⋯ ≼ σₘ of `m` simples of `G` (repetitions allowed),
-whose simples must all be numbered: the number of simples for `m = 1`, of pairs σ ≼ ν for
-`m = 2`. For the dual braid monoid of a well-generated group, this is the Fuss–Catalan
-number Π (dᵢ + m·h)/dᵢ. Computed by m − 1 passes over the intervals, in O(n) memory; an
-`OverflowError` is thrown rather than a wrong count.
+Returns the number of chains ``σ_1 ≼ σ_2 ≼ ⋯ ≼ σ_m`` of simples of `G`. The simples of `G` must all be indexed, and `m` must be at least 1 (an `ArgumentError` is thrown otherwise).
+
+For `m = 1`, the result is just the number of simples. For the dual braid monoid of a well-generated complex reflection group ``W``, the result is the Fuss–Catalan number ``∏ (d_i + mh)/d_i``, where the ``d_i`` are the degrees of ``W`` and ``h`` is its Coxeter number.
+
+The count makes ``m - 1`` passes over the pairs ``σ ≼ τ``, in ``O(n)`` memory, where ``n`` is the number of simples. An `OverflowError` is thrown if the count exceeds `typemax(Int)`, instead of returning a wrong count.
 """
 function count_multichains(G::AbstractGerm, m::Integer)
-    m >= 1 || throw(ArgumentError("count_multichains: m = $m < 1"))
+    m >= 1 || throw(ArgumentError("count_multichains: m must be at least 1 (m = $m)"))
     f = ones(Int, nsimples(G))
-    for _ in 2:m
+    for _ ∈ 2:m
         f = _multichain_step(G, f)
     end
     return foldl(Base.checked_add, f; init = 0)
 end
 
+# Returns the vector g such that g[τ + 1] is the sum of the values f[σ + 1] over the simples σ ≼ τ
 function _multichain_step(G::AbstractGerm, f::Vector{Int})
     g = zeros(Int, length(f))
     _foreach_interval(G) do σ, ν
@@ -60,58 +65,56 @@ function _multichain_step(G::AbstractGerm, f::Vector{Int})
 end
 
 """
-    verify(G::AbstractGerm; full = false)
+    verify(G::AbstractGerm; full::Bool = false)
 
-Check the consistency of the tables of a germ whose simples are all numbered (a tabulated
-germ, a germ of the tests, a germ read from a file), and throw an `ArgumentError` naming
-the first defect. Checked, in O(n·N) operations of the interface:
-- the identity and the atoms (lengths 0 and 1, words, descents);
-- the left descents of each simple are exactly the atoms that divide it, with quotients
-  of length one less;
-- each simple product by an atom adds 1 to the length and divides back;
-- for each simple ω and atom a, `lcm_atom` gives a common multiple ω·τ = ω ∨ a, equal to
-  (ω, 1) when a ≼ ω;
-- a single simple Δ without right cover, which every simple divides;
-- the canonical order (by length, then smallest word) and the lexicographic comparison.
-With `full = true`, also the lattice property, in O(#intervals · N): each ω ∨ a divides
-every common multiple of ω and a.
+Checks the consistency of the germ `G`, whose simples must all be indexed, and throws an `ArgumentError` naming the first defect found. With `n` simples and `N` atoms, the following properties are checked, in ``O(nN)`` calls to the functions of the germ interface:
+- the indices of the simples form the range `0:n-1`;
+- the identity has length ``0`` and no left descent;
+- each atom ``α`` has length ``1``, its representative word is ``[α]``, and its only left descent is ``α``;
+- for every simple ``σ`` and every atom ``α``, ``α`` is a left descent of ``σ`` if, and only if, the right complement ``α \\backslash σ`` exists, and, in that case, ``ℓ(α \\backslash σ) = ℓ(σ) - 1`` and ``α(α \\backslash σ) = σ`` hold;
+- for every simple ``σ`` and every atom ``α`` such that ``σα`` is a simple, ``ℓ(σα) = ℓ(σ) + 1`` and ``σ \\backslash σα = α``;
+- for every simple ``σ`` and every atom ``α``, the result ``(ω, τ)`` of [`lcm_atom`](@ref) satisfies ``στ = ω`` and ``α ≼ ω``, and this result is ``(σ, 0)`` if ``α ≼ σ``;
+- there is a single simple ``Δ`` without right cover, and every simple left-divides ``Δ``;
+- the representative word of each simple ``σ`` has length ``ℓ(σ)``, the simples are indexed in the deglex order of their words, and [`isless_lex`](@ref) agrees with the lexicographic order of the words for consecutive indices.
+
+With `full = true`, the minimality of the right lcms with the atoms is also checked: for every simple ``ω`` and every atom ``α``, the right lcm ``ω ∨ α`` must left-divide every common right multiple of ``ω`` and ``α``. The check visits every pair ``ω ≼ τ`` of simples, and tests whether ``ω ∨ α ≼ τ`` holds for every atom ``α`` that left-divides ``τ``, in ``O(N)`` operations for each pair ``ω ≼ τ``.
 """
 function verify(G::AbstractGerm; full::Bool = false)
     fail(msg) = throw(ArgumentError("verify: " * msg))
-    S = _simple_numbers(G)
+    S = _simple_indices(G)
     n, N = length(S), natoms(G)
-    S == 0:(n - 1) || fail("the simples are not 0:$(n - 1)")
-    length(G, 0) == 0 && isempty(left_descents(G, 0)) || fail("the identity has a length or a descent")
-    for a in 1:N
+    S == 0:(n - 1) || fail("the indices of the simples are not 0:$(n - 1)")
+    length(G, 0) == 0 && isempty(left_descents(G, 0)) || fail("the identity has a nonzero length or it admits a left descent")
+    for a ∈ 1:N
         length(G, a) == 1 && word(G, a) == [a] && collect(left_descents(G, a)) == [a] ||
-            fail("atom $a: length, word or descents")
+            fail("wrong length, word or left descents for the atom $a")
     end
-    maximal = [s for s in S if all(a -> product(G, s, a) === nothing, 1:N)]
-    length(maximal) == 1 || fail("$(length(maximal)) simples without right cover")
+    maximal = [s for s ∈ S if all(a -> product(G, s, a) === nothing, 1:N)]
+    length(maximal) == 1 || fail("$(length(maximal)) simples without right cover (instead of 1)")
     Δ = only(maximal)
     previous = (0, Int32[])
-    for s in S
+    for s ∈ S
         ℓ = length(G, s)
         D = left_descents(G, s)
-        for a in 1:N
+        for a ∈ 1:N
             q = ldiv(G, a, s)
-            (q !== nothing) == (a in D) || fail("left_descents($s) and the division by atom $a")
+            (q !== nothing) == (a ∈ D) || fail("left_descents($s) disagrees with the division by the atom $a")
             q === nothing || (length(G, q) == ℓ - 1 && product(G, a, q) == s) ||
-                fail("quotient of $s by atom $a")
+                fail("wrong right complement of the atom $a in $s")
             p = product(G, s, a)
             p === nothing || (length(G, p) == ℓ + 1 && ldiv(G, s, p) == a) ||
-                fail("product of $s by atom $a")
+                fail("wrong product of $s by the atom $a")
             r = lcm_atom(G, s, a)
             product(G, s, r.complement) == r.lcm && is_left_divisor(G, a, r.lcm) ||
                 fail("lcm_atom($s, $a) = $r is not a common multiple")
-            a in D && !(r.lcm == s && iszero(r.complement)) && fail("lcm_atom($s, $a) with $a ≼ $s")
+            a ∈ D && !(r.lcm == s && iszero(r.complement)) && fail("lcm_atom($s, $a) is not ($s, 0), although $a ≼ $s")
         end
-        is_left_divisor(G, s, Δ) || fail("$s does not divide Δ = $Δ")
+        is_left_divisor(G, s, Δ) || fail("$s does not left-divide Δ = $Δ")
         w = word(G, s)
-        length(w) == ℓ || fail("word($s) of length $(length(w)) ≠ $ℓ")
+        length(w) == ℓ || fail("word($s) has length $(length(w)) ≠ $ℓ")
         if s > 0
-            previous < (ℓ, w) || fail("canonical order at $s")
-            isless_lex(G, s - 1, s) == isless(previous[2], w) || fail("isless_lex($(s - 1), $s)")
+            previous < (ℓ, w) || fail("the simples are not in the deglex order (at $s)")
+            isless_lex(G, s - 1, s) == isless(previous[2], w) || fail("isless_lex($(s - 1), $s) disagrees with the words")
         end
         previous = (ℓ, w)
     end
@@ -119,34 +122,38 @@ function verify(G::AbstractGerm; full::Bool = false)
     return nothing
 end
 
-# Each ω ∨ a divides every multiple of ω that a divides.
+# Checks that each ω ∨ a left-divides every right multiple of ω that a left-divides, and throws an ArgumentError otherwise
 function _verify_lattice(G::AbstractGerm)
     marks = zeros(Int32, nsimples(G))
     layer, next = Int32[], Int32[]
-    for ω in _simple_numbers(G)
+    for ω ∈ _simple_indices(G)
         _foreach_multiple(G, ω, marks, ω + Int32(1), layer, next) do m
-            for a in left_descents(G, m)
+            for a ∈ left_descents(G, m)
                 is_left_divisor(G, lcm_atom(G, ω, a).lcm, m) ||
-                    throw(ArgumentError("verify: lcm_atom($ω, $a) does not divide the common multiple $m"))
+                    throw(ArgumentError("verify: lcm_atom($ω, $a) does not left-divide the common multiple $m"))
             end
         end
     end
     return nothing
 end
 
-# ------------------------------------------------------------------------------------
-# Fingerprint
+# ------------ #
+# Fingerprints #
+# ------------ #
 
 """
     GermFingerprint
 
-An invariant of isomorphism of germs, independent of the numberings of the simples and
-of the atoms (J1.c, c6), given by [`fingerprint`](@ref): the number of atoms, the length
-of Δ, the number of simples of each length, the numbers of multichains for m = 2 and 3
-(see [`count_multichains`](@ref)), the profile of the descents (`descent_profile[ℓ + 1,
-d + 1]` simples of length ℓ with d left descents) and the Möbius invariant μ(1, Δ). Two
-fingerprints compare by `==`. Not a complete invariant, but enough to detect an error of
-construction or of convention between two presentations of a germ.
+The concrete type of the fingerprints of germs, computed by [`fingerprint`](@ref). A fingerprint is an invariant of germs up to isomorphism: isomorphic germs have equal fingerprints, whatever the indices of their simples and atoms.
+
+A fingerprint contains:
+- the number of atoms and the length of ``Δ``;
+- the number of simples of each length;
+- the numbers of chains ``σ_1 ≼ ⋯ ≼ σ_m`` of simples, for ``m = 2`` and ``m = 3`` (see [`count_multichains`](@ref));
+- the profile of the left descents: `descent_profile[ℓ + 1, d + 1]` is the number of simples of length `ℓ` with `d` left descents;
+- the value ``μ(1, Δ)`` of the Möbius function of the lattice of simples.
+
+Two fingerprints are compared by `==`. A fingerprint is not a complete invariant, but it is enough in practice to detect an error of construction or of convention between two presentations of a germ.
 """
 struct GermFingerprint
     natoms::Int
@@ -160,7 +167,7 @@ end
 const _FINGERPRINT_FIELDS = fieldnames(GermFingerprint)
 
 Base.:(==)(a::GermFingerprint, b::GermFingerprint) =
-    all(getfield(a, f) == getfield(b, f) for f in _FINGERPRINT_FIELDS)
+    all(getfield(a, f) == getfield(b, f) for f ∈ _FINGERPRINT_FIELDS)
 Base.hash(a::GermFingerprint, h::UInt) =
     foldl((h, f) -> hash(getfield(a, f), h), _FINGERPRINT_FIELDS; init = hash(GermFingerprint, h))
 
@@ -172,38 +179,37 @@ Base.show(io::IO, a::GermFingerprint) =
 """
     fingerprint(G::AbstractGerm) -> GermFingerprint
 
-The [`GermFingerprint`](@ref) of a germ whose simples are all numbered, in
-O(#intervals · N) operations.
+Returns the [`GermFingerprint`](@ref) of the germ `G`, whose simples must all be indexed. The computation takes ``O(N)`` operations for each pair ``σ ≼ τ`` of simples, where `N` is the number of atoms. An `ArgumentError` is thrown if several simples have the maximal length.
 """
 function fingerprint(G::AbstractGerm)
-    S = _simple_numbers(G)
+    S = _simple_indices(G)
     N = natoms(G)
-    lengths = [length(G, s) for s in S]
+    lengths = [length(G, s) for s ∈ S]
     L = maximum(lengths)
     top = findall(==(L), lengths)
-    length(top) == 1 || throw(ArgumentError("fingerprint: $(length(top)) simples of maximal length $L"))
+    length(top) == 1 || throw(ArgumentError("fingerprint: $(length(top)) simples of maximal length $L (instead of 1)"))
     profile = zeros(Int, L + 1, N + 1)
-    for s in S
+    for s ∈ S
         profile[lengths[s + 1] + 1, length(left_descents(G, s)) + 1] += 1
     end
-    return GermFingerprint(N, L, [count(==(ℓ), lengths) for ℓ in 0:L],
+    return GermFingerprint(N, L, [count(==(ℓ), lengths) for ℓ ∈ 0:L],
                            (count_multichains(G, 2), count_multichains(G, 3)), profile,
                            _mobius_values(G, lengths)[top[1]])
 end
 
-# ------------------------------------------------------------------------------------
-# The Möbius function μ(1, ω) (J1.e, task e1)
+# --------------- #
+# Möbius function #
+# --------------- #
 
-# μ(1, σ) for every simple σ of a germ whose simples are all numbered, as the vector μ with
-# μ[σ + 1] = μ(1, σ): in the order of the lengths, μ(1, 1) = 1 and μ(1, σ) = −Σ_{ρ ≺ σ} μ(1, ρ),
-# each σ adding its value to the accumulators of its strict multiples. O(#intervals · N).
-function _mobius_values(G::AbstractGerm, lengths::Vector{Int} = [length(G, s) for s in _simple_numbers(G)])
+# Returns the vector μ such that μ[σ + 1] = μ(1, σ) for every simple σ of a germ whose simples are all indexed
+# Computed in the order of the lengths, from μ(1, 1) = 1 and μ(1, σ) = −Σ_{ρ ≺ σ} μ(1, ρ): each σ adds its value to the accumulators of its strict right multiples, in O(N) operations for each pair σ ≼ τ
+function _mobius_values(G::AbstractGerm, lengths::Vector{Int} = [length(G, s) for s ∈ _simple_indices(G)])
     n = length(lengths)
     acc = zeros(Int, n)
     μ = zeros(Int, n)
     marks = zeros(Int32, n)
     layer, next = Int32[], Int32[]
-    for (k, i) in enumerate(sortperm(lengths))
+    for (k, i) ∈ enumerate(sortperm(lengths))
         σ = Int32(i - 1)
         m = iszero(σ) ? 1 : -acc[i]
         μ[i] = m
@@ -214,10 +220,9 @@ function _mobius_values(G::AbstractGerm, lengths::Vector{Int} = [length(G, s) fo
     return μ
 end
 
-# μ(1, ω) by the crosscut theorem of Rota, for any germ, lazy germs included: μ(1, ω) is the
-# sum of (−1)^|J| over the sets J of atoms whose join ∨J (right lcm) is ω, the empty set
-# giving μ(1, 1) = 1. The 2^N sets are enumerated depth first, ∨(J ∪ {a}) = (∨J) ∨ a by
-# lcm_atom; the result is the dictionary of the nonzero values, μ being 0 elsewhere.
+# Returns the dictionary of the nonzero values μ(1, ω), for any germ, including lazy germs (μ(1, ω) = 0 for the simples ω that are not keys)
+# Computed by the crosscut theorem of Rota: μ(1, ω) is the sum of (−1)^|J| over the sets J of atoms whose right lcm ∨J is ω, the empty set giving μ(1, 1) = 1
+# The 2^N sets J are enumerated depth first, using ∨(J ∪ {a}) = (∨J) ∨ a, computed by lcm_atom
 function _mobius_crosscut(G::AbstractGerm)
     μ = Dict{Int32, Int}()
     _crosscut!(μ, G, one(G), 1, natoms(G), 1)
@@ -225,9 +230,10 @@ function _mobius_crosscut(G::AbstractGerm)
     return μ
 end
 
+# Adds the contributions of the sets J ∪ K to μ, for all the sets K ⊆ first_atom:N, where J is a set of atoms smaller than first_atom such that ∨J = ω, and sign = (−1)^|J|
 function _crosscut!(μ::Dict{Int32, Int}, G::AbstractGerm, ω::Int32, first_atom::Int, N::Int, sign::Int)
     μ[ω] = get(μ, ω, 0) + sign
-    for a in first_atom:N
+    for a ∈ first_atom:N
         _crosscut!(μ, G, Int32(lcm_atom(G, ω, a).lcm), a + 1, N, -sign)
     end
     return μ

@@ -38,7 +38,7 @@ const _M_SA = GarsideHomology.Complexes.SparseArrays
     R = lcm_resolution(dual_dihedral_germ(3))        # B*(A₂): cells [], [1], [2], [3], 2.1, 3.1
 
     @testset "B*(A₂) by hand" begin
-        # One side: ℤ ⊗ R, labels τ; ∂[a] = [] − []·a, the terms of the same row and label summed.
+        # One side: ℤ ⊗ R, labels τ; d[a] = [] − []·a, the terms of the same row and label summed.
         L = T ⊗ R
         @test L isa ChainComplex && base_ring(L) == MonoidAlgebra(_M_ZZ, cell_tree(R).germ, :right)
         @test basis(L[1]) === basis(R[1]) && cell_tree(L) === cell_tree(R)
@@ -84,7 +84,7 @@ const _M_SA = GarsideHomology.Complexes.SparseArrays
         C = lcm_resolution(dual_germ(Chevie.crg(4)))
         @test natoms(cell_tree(C).germ) == 3 && nsimples(cell_tree(C).germ) == 5
         @test homology(C, T) == trivial3 && homology(C, S) == sign3
-        # The germ of the monoid of Chevie (another numbering): the same homology.
+        # The germ of the monoid of Chevie (other indices): the same homology.
         D = lcm_resolution(germ(Chevie.DualBraidMonoid(Chevie.crg(4))))
         @test homology(D, T) == trivial3 && homology(D, S) == sign3
     end

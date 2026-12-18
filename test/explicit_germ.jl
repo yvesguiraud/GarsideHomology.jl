@@ -1,6 +1,6 @@
 # A germ given by its table of simple products, for the tests of the germ interface (a
 # tool of the tests, not part of the package). Lengths, divisions, descents, lcms,
-# smallest words and the canonical numbering are deduced by brute force, independently
+# smallest words and the canonical indices are deduced by brute force, independently
 # of the generic methods of GarsideHomology, which is enough for a few hundred simples.
 #
 # Examples: the classical and dual braid monoids of the dihedral group I₂(m), realised in
@@ -14,7 +14,7 @@ using GarsideHomology
 The germ whose simples are the elements `keys` (any objects: group elements, names),
 with the identity `identity_key`, the atoms `atom_keys` in their order, and the simple
 products `products`, a dictionary `(x, y) => xy` holding the pairs whose product is
-simple (the products by the identity may be omitted). The simples are numbered in the
+simple (the products by the identity may be omitted). The simples are indexed in the
 canonical order (0 for the identity, then by length and smallest word), the keys being
 kept for the tests (`G.keys[s + 1]` is the key of the simple `s`) but ignored by `==`.
 """
@@ -86,14 +86,14 @@ function ExplicitGerm(keys::AbstractVector, atom_keys::AbstractVector, identity_
             words[x] = vcat(Int32(α), words[Q[A[α], x]])
         end
     end
-    # Canonical numbering: identity, then by length and word.
+    # Canonical indices: identity, then by length and word.
     order = sortperm(1:n; by = i -> (len[i], words[i]))
     id = zeros(Int32, n)                       # id[i]: number of the provisional simple i
     for (r, i) in enumerate(order)
         id[i] = r - 1
     end
     id[e] == 0 && all(id[A[α]] == α for α in 1:N) ||
-        throw(ArgumentError("the canonical numbering does not start with e and the atoms"))
+        throw(ArgumentError("the canonical indices do not start with e and the atoms"))
     K = max(1, cld(N, 64))
     prods = Dict{NTuple{2, Int32}, Int32}()
     quots = Dict{NTuple{2, Int32}, Int32}()
@@ -123,7 +123,7 @@ end
 
 GarsideHomology.natoms(G::ExplicitGerm) = G.natoms
 GarsideHomology.nsimples(G::ExplicitGerm) = length(G.words)
-GarsideHomology._simple_numbers(G::ExplicitGerm) = Int32(0):Int32(length(G.words) - 1)
+GarsideHomology._simple_indices(G::ExplicitGerm) = Int32(0):Int32(length(G.words) - 1)
 Base.length(G::ExplicitGerm, s::Integer) = length(G.words[s + 1])
 GarsideHomology.product(G::ExplicitGerm, s::Integer, t::Integer) = get(G.products, (Int32(s), Int32(t)), nothing)
 GarsideHomology.ldiv(G::ExplicitGerm, s::Integer, t::Integer) = get(G.quotients, (Int32(s), Int32(t)), nothing)
@@ -210,7 +210,7 @@ end
     check_germ(G)
 
 Check by brute force, over all simples (a tabulated germ), the consistency of the
-interface of `G`: identity, atoms and canonical numbering; product, division and
+interface of `G`: identity, atoms and canonical indices; product, division and
 divisibility; descents; lcms with the atoms, minimal among the common multiples; words
 and lexicographic comparison; Δ; the opposite germ. Returns the number of failures, each
 reported by a warning, so that a single `@test check_germ(G) == 0` covers it.
@@ -218,9 +218,9 @@ reported by a warning, so that a single `@test check_germ(G) == 0` covers it.
 function check_germ(G)
     failures = 0
     fail(msg) = (failures += 1; @warn msg; nothing)
-    S = GarsideHomology._simple_numbers(G)
+    S = GarsideHomology._simple_indices(G)
     n, N = nsimples(G), natoms(G)
-    S == 0:(n - 1) || fail("GarsideHomology._simple_numbers(G) = $S")
+    S == 0:(n - 1) || fail("GarsideHomology._simple_indices(G) = $S")
     one(G) === Int32(0) && isone(G, 0) && !isone(G, 1) || fail("identity")
     GarsideHomology.atoms(G) == 1:N || fail("atoms(G)")
     divides(s, t) = GarsideHomology.ldiv(G, s, t) !== nothing
@@ -287,11 +287,11 @@ end
 """
     right_covers_of(G)
 
-The right covers of a germ whose simples are all numbered, in the form taken by
-`GarsideHomology.tabulate`: `R[a, s + 1]` is `sa + 1`, or 0; the identity is numbered 1.
+The right covers of a germ whose simples are all indexed, in the form taken by
+`GarsideHomology.tabulate`: `R[a, s + 1]` is `sa + 1`, or 0; the identity has index 1.
 """
 function right_covers_of(G)
-    S, N = GarsideHomology._simple_numbers(G), natoms(G)
+    S, N = GarsideHomology._simple_indices(G), natoms(G)
     R = zeros(Int32, N, length(S))
     for s in S, a in 1:N
         v = GarsideHomology.product(G, s, a)
@@ -304,7 +304,7 @@ end
     interval_covers(S, atoms, identity, mul, len) -> (R, identity_number)
 
 The right covers of the interval germ of `interval_germ`, for `GarsideHomology.tabulate`, the
-elements being numbered by their positions in `S`; no lcm is computed, so that the
+elements being indexed by their positions in `S`; no lcm is computed, so that the
 germ need not be a lattice.
 """
 function interval_covers(S, atoms, identity, mul, len)
@@ -386,7 +386,7 @@ signed_interval_germ(n, type, w) = interval_germ(signed_interval(n, type, w)...)
 """
     explore!(G)
 
-Number every simple of the lazy germ `G`, by products with the atoms from the identity;
+Index every simple of the lazy germ `G`, by products with the atoms from the identity;
 returns the simples, sorted.
 """
 function explore!(G)
@@ -411,14 +411,14 @@ word_image(H, G, s) = foldl((x, a) -> GarsideHomology.product(H, x, a)::Int32, G
     same_germ(L, T; max_pairs = 200_000, sample = 50_000)
 
 Whether the lazy germ `L`, once explored, and the germ `T`, whose simples are all
-numbered, give the same answers to the interface under the bijection by the words:
+indexed, give the same answers to the interface under the bijection by the words:
 lengths, descents, words, lcms with the atoms, and, on all the pairs if there are at most
 `max_pairs` of them (otherwise on a reproducible sample), products, divisions and
 lexicographic comparisons.
 """
 function same_germ(L, T; max_pairs = 200_000, sample = 50_000)
     S = explore!(L)
-    length(S) == nsimples(T) == nsimples(L) == GarsideHomology.nnumbered(L) || return false
+    length(S) == nsimples(T) == nsimples(L) == GarsideHomology.nindexed(L) || return false
     φ = Dict(s => word_image(T, L, s) for s in S)
     length(Set(values(φ))) == length(S) || return false
     ψ(x) = x === nothing ? nothing : φ[x]
@@ -444,5 +444,5 @@ function same_germ(L, T; max_pairs = 200_000, sample = 50_000)
         ψ(GarsideHomology.ldiv(L, s, t)) == GarsideHomology.ldiv(T, φ[s], φ[t]) || return false
         GarsideHomology.isless_lex(L, s, t) == GarsideHomology.isless_lex(T, φ[s], φ[t]) || return false
     end
-    return GarsideHomology.nnumbered(L) == n
+    return GarsideHomology.nindexed(L) == n
 end

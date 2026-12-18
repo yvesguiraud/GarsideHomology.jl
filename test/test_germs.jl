@@ -72,7 +72,7 @@ _sum_elements(s) = (c = 0; for i in s; c += i; end; c)
     @testset "B⁺(A₂), written by hand" begin
         G = classical_dihedral_germ(3)           # e, s, t, st, ts, sts = 0, …, 5
         @test G isa GarsideHomology.AbstractGerm && G isa GarsideHomology.Complexes.AbstractMonoid
-        @test natoms(G) == 2 && nsimples(G) == 6 && GarsideHomology._simple_numbers(G) == 0:5
+        @test natoms(G) == 2 && nsimples(G) == 6 && GarsideHomology._simple_indices(G) == 0:5
         @test [s.index for s in simples(G)] == 0:5 && string.(simples(G)) == ["e", "1", "2", "12", "21", "121"]
         @test GarsideHomology.atoms(G) == 1:2 && GarsideHomology.atoms(G) isa UnitRange{Int32}
         @test one(G) === Int32(0) && isone(G, 0) && !isone(G, 3)
@@ -163,7 +163,7 @@ _sum_elements(s) = (c = 0; for i in s; c += i; end; c)
         end
         for s in (:AbstractGerm, :StaticBitSet, :product, :ldiv, :left_descents, :lcm_atom,
                   :atoms, :is_left_divisor, :word, :isless_lex, :isless_deglex, :TableGerm, :tabulate,
-                  :hurwitz_orbit, :CoxeterGerm, :nnumbered, :verify, :count_multichains, :GermFingerprint, :fingerprint,
+                  :hurwitz_orbit, :CoxeterGerm, :nindexed, :verify, :count_multichains, :GermFingerprint, :fingerprint,
                   :germ_isomorphism)
             @test Base.ispublic(GarsideHomology, s) && !Base.isexported(GarsideHomology, s)
         end

@@ -1,50 +1,49 @@
-# The tree of the cells: the cells of the lcm resolution of a germ for an ordering, as a
-# prefix tree in integers (J1.d, task d2).
+################################
+# Tree of the generating cells #
+################################
+
+# The generating cells of the lcm resolution of a germ for a given lcm ordering, stored as a prefix tree of integers
 
 """
     CellTree(G::AbstractGerm, ordering::LCMOrdering = LCMOrdering())
 
-The cells of the lcm resolution of the germ `G` for the ordering `ordering`, as a tree whose
-nodes are the cells. The node of a cell `x = [τ₁|…|τₙ]` has for parent the cell
-`[τ₁|…|τₙ₋₁]`, for letter its last letter `τₙ`, for atom the atom `a` that created it
-(`τₙ = ω \\ (ω ∨ a)`, `ω` being the weight of the parent), for weight `τ₁⋯τₙ` and for
-degree `n`. The node `1` is the cell of degree 0, of weight the identity.
+The concrete type of the trees of generating cells of lcm resolutions. The constructor `CellTree(G, ordering)` returns the tree of the generating cells of the lcm resolution of the germ `G` for the lcm ordering `ordering`: its nodes are the generating cells, and the parent of a generating cell ``τ_1|⋯|τ_n`` is ``τ_1|⋯|τ_{n-1}``.
 
-The tree is built breadth first, by the rule of [`LCMOrdering`](@ref): at a node of
-weight `ω` whose list `I` of admissible atoms is in the inherited order (the order of the
-root at the root), `I` is sorted by the preorder at `ω`, ties keeping the inherited
-order; an atom `j` is kept if no atom placed before it divides `ω ∨ aⱼ`; the atoms kept
-give the children, in that order, and the list of a child is formed of the atoms of its
-elder siblings. No list is copied: it is read in the tree itself.
+The node of a generating cell ``τ_1|⋯|τ_n`` of degree ``n ≥ 1`` has the following data:
+- its parent, i.e. the generating cell ``τ_1|⋯|τ_{n-1}``, whose weight is denoted by ``ω``;
+- its last letter, ``τ_n``;
+- its last atom, i.e. the atom ``α`` that created it from its parent, so that ``ωτ_n = ω ∨ α`` holds;
+- its weight, ``τ_1…τ_n``;
+- its degree, ``n``.
 
-The cells are numbered `1:ncells(T)` in the order of the construction: by degree, then by
-parent, then in the order given by the ordering. The children of a node are contiguous, and the
-cells of degree `n` form [`cell_range`](@ref)`(T, n)`, which fixes the order of the basis
-of the free module of degree `n`.
+The node of index `1` is the generating cell of degree 0, whose weight is the identity; its parent, letter and atom are given the value `0`.
 
-Accessors, on the numbers of the cells: [`ncells`](@ref), [`cell_weight`](@ref),
-[`cell_degree`](@ref) and [`atom_sequence`](@ref) (exported, since they also read a
-[`Cell`](@ref), the cell for the user), [`cell_range`](@ref), [`cell_letter`](@ref),
-[`cell_atom`](@ref), [`cell_children`](@ref), [`admissible_atoms`](@ref) and
-[`bar_form`](@ref) (public, not exported).
+The tree is built degree by degree, following the construction described in [`LCMOrdering`](@ref). The list of admissible atoms of a node is not stored separately, but deduced from the tree (see [`admissible_atoms`](@ref)).
+
+The generating cells are indexed by the integers of `1:ncells(T)`, in the order fixed by the construction: by increasing degree, then by increasing index of the parent, then in the order in which they are kept by the construction. Hence, the children of a node have consecutive indices, and the generating cells of degree `n` have the indices [`cell_range`](@ref)`(T, n)`; this range fixes the order of the basis of the free module of degree `n`.
+
+The following accessors are defined for a tree:
+- [`ncells`](@ref), [`cell_weight`](@ref), [`cell_degree`](@ref) and [`atom_sequence`](@ref), which are exported;
+- [`cell_range`](@ref), [`cell_letter`](@ref), [`cell_atom`](@ref), [`cell_children`](@ref), [`admissible_atoms`](@ref) and [`bar_form`](@ref), which are public but not exported.
 """
 struct CellTree{G <: AbstractGerm, O <: LCMOrdering}
+    # Data of the node x at the position x in the vectors; the node 1 is the generating cell of degree 0
     germ::G
     ordering::O
-    root_order::Vector{Int32}    # the list of the root
-    parent::Vector{Int32}        # parent[x], 0 for the root
-    atom::Vector{Int32}          # atom[x], 0 for the root
-    letter::Vector{Int32}        # letter[x], a simple; 0 for the root
-    weight::Vector{Int32}        # weight[x], a simple
-    degree::Vector{UInt8}        # degree[x]
-    child_start::Vector{Int32}   # children of x: child_start[x]:(child_start[x + 1] - 1)
-    degree_start::Vector{Int32}  # degree n: degree_start[n + 1]:(degree_start[n + 2] - 1)
+    root_order::Vector{Int32}    # the atoms in the order of the root (the admissible atoms of the node 1)
+    parent::Vector{Int32}        # parent[x]: parent of the node x (0 for the node 1)
+    atom::Vector{Int32}          # atom[x]: atom that created the node x (0 for the node 1)
+    letter::Vector{Int32}        # letter[x]: last letter of the node x (0 for the node 1)
+    weight::Vector{Int32}        # weight[x]: weight of the node x
+    degree::Vector{UInt8}        # degree[x]: degree of the node x
+    child_start::Vector{Int32}   # the children of the node x are child_start[x]:(child_start[x + 1] - 1)
+    degree_start::Vector{Int32}  # the nodes of degree n are degree_start[n + 1]:(degree_start[n + 2] - 1)
 end
 
-# A candidate of a node: an atom of its list, its lcm with the weight, the complement.
+# Candidate for a child of a node of weight ω: an admissible atom a, the right lcm ω ∨ a, and the right complement ω \ (ω ∨ a)
 const _Candidate = NamedTuple{(:atom, :lcm, :complement), NTuple{3, Int32}}
 
-# The candidate in the form of a result of lcm_atom, as precedes expects it.
+# Returns the candidate c in the form of a result of lcm_atom, as expected by precedes
 _lcm_pair(c::_Candidate) = (lcm = c.lcm, complement = c.complement)
 
 function CellTree(G::AbstractGerm, ordering::LCMOrdering = LCMOrdering())
@@ -59,9 +58,9 @@ function CellTree(G::AbstractGerm, ordering::LCMOrdering = LCMOrdering())
     B = typeof(left_descents(G, one(G)))
     x = 1
     while x <= length(parent)
-        length(parent) < typemax(Int32) || throw(ArgumentError("CellTree: more than $(typemax(Int32)) cells"))
+        length(parent) < typemax(Int32) || throw(ArgumentError("CellTree: more than $(typemax(Int32)) generating cells"))
         push!(child_start, Int32(length(parent) + 1))
-        # The list of x: the order of the root, or the atoms of the elder siblings of x.
+        # The admissible atoms of x: the order of the root for the node 1, and the atoms of the elder siblings of x otherwise
         lo = x == 1 ? 1 : Int(child_start[parent[x]])
         list = x == 1 ? view(root, 1:length(root)) : view(atom, lo:(x - 1))
         _expand!(parent, atom, letter, weight, degree, buffer, G, ordering.preorder, B, x, list)
@@ -72,26 +71,26 @@ function CellTree(G::AbstractGerm, ordering::LCMOrdering = LCMOrdering())
                     _degree_starts(degree))
 end
 
-# The children of the node x, appended to the arrays of the tree. A function of its own,
-# so that the weight ω of x is an argument and not a variable of the loop of CellTree.
+# Appends the children of the node x to the vectors of the tree
+# Separate function, so that the weight ω of x is an argument and not a variable of the loop of CellTree
 function _expand!(parent, atom, letter, weight, degree, buffer, G, P, ::Type{B}, x::Int, list) where {B}
     ω = weight[x]
-    # 1. The candidates, read from the list before anything is appended to the tree.
+    # 1. Computation of the candidates from the admissible atoms, before anything is appended to the tree
     k = 0
-    for j in list
+    for j ∈ list
         r = lcm_atom(G, ω, j)
         iszero(r.complement) &&
-            throw(ArgumentError("CellTree: the atom $j of the list of the cell $x divides its weight $ω"))
+            throw(ArgumentError("CellTree: the admissible atom $j of the generating cell $x left-divides its weight $ω"))
         k += 1
         buffer[k] = (atom = Int32(j), lcm = Int32(r.lcm), complement = Int32(r.complement))
     end
-    # 2. Stable sort by the preorder at ω: ties keep the inherited order.
+    # 2. Stable sort of the candidates by the preorder at ω, tied candidates keeping the inherited order
     _sort_candidates!(buffer, k, P, G, ω)
-    # 3. An atom is kept if no atom placed before it divides its lcm.
+    # 3. Selection: the atom a of a candidate is kept if no atom of an earlier candidate in the sorted list left-divides ω ∨ a
     d = degree[x]
-    d < typemax(UInt8) || throw(ArgumentError("CellTree: degree above $(typemax(UInt8))"))
+    d < typemax(UInt8) || throw(ArgumentError("CellTree: degree larger than $(typemax(UInt8))"))
     seen = B()
-    for i in 1:k
+    for i ∈ 1:k
         c = buffer[i]
         if isdisjoint(left_descents(G, c.lcm), seen)
             push!(parent, Int32(x))
@@ -105,10 +104,10 @@ function _expand!(parent, atom, letter, weight, degree, buffer, G, P, ::Type{B},
     return nothing
 end
 
-# Insertion sort of buffer[1:k], stable: an element moves before another only if it
-# strictly precedes it. The lists have at most N elements.
+# Sorts the candidates in buffer[1:k] by the preorder at ω, by an insertion sort, which is stable: a candidate moves before another one only if it strictly precedes it
+# An insertion sort is enough, since the lists have at most N elements
 function _sort_candidates!(buffer, k, P::AbstractLCMPreorder, G, ω)
-    for i in 2:k
+    for i ∈ 2:k
         c = buffer[i]
         x = _lcm_pair(c)
         j = i - 1
@@ -121,18 +120,18 @@ function _sort_candidates!(buffer, k, P::AbstractLCMPreorder, G, ω)
     return buffer
 end
 
-# All lcms tied: the inherited order stays.
+# For the trivial preorder, all the right lcms are tied, and the inherited order is kept
 _sort_candidates!(buffer, k, ::TrivialPreorder, G, ω) = buffer
 
-# The first cell of each degree, the degrees of the breadth-first order being
-# nondecreasing; one more entry, ncells + 1, at the end.
+# Returns the vector of the first indices of the nodes of each degree, followed by ncells + 1
+# Uses the fact that the degrees of the nodes are nondecreasing, since the nodes are indexed in a breadth-first order
 function _degree_starts(degree::Vector{UInt8})
     top = Int(degree[end])
     starts = Vector{Int32}(undef, top + 2)
     starts[1] = 1
     n = 0
-    for x in eachindex(degree)
-        Int(degree[x]) >= n || throw(ArgumentError("CellTree: degrees not in breadth-first order"))
+    for x ∈ eachindex(degree)
+        Int(degree[x]) >= n || throw(ArgumentError("CellTree: the degrees are not in breadth-first order"))
         while Int(degree[x]) > n
             n += 1
             starts[n + 1] = x
@@ -142,109 +141,112 @@ function _degree_starts(degree::Vector{UInt8})
     return starts
 end
 
-# ------------------------------------------------------------------------------------
-# Accessors
+# --------- #
+# Accessors #
+# --------- #
 
 """
     ncells(T::CellTree) -> Int
-    ncells(T::CellTree, n) -> Int
-    ncells(R::LCMResolution) -> Int
-    ncells(R::LCMResolution, n) -> Int
+    ncells(T::CellTree, n::Integer) -> Int
 
-The number of cells of `T`, or of its cells of degree `n` (0 outside the degrees of `T`);
-for an lcm resolution `R`, those of its tree ([`cell_tree`](@ref)). The numbers by degree:
-`[ncells(R, n) for n in range(R)]`.
+Returns the number of generating cells of the tree `T`, or the number of its generating cells of degree `n` (which is `0` if `T` has no generating cell of degree `n`).
+
+    ncells(P::LCMResolution) -> Int
+    ncells(P::LCMResolution, n::Integer) -> Int
+
+Returns the number of generating cells of the lcm resolution `P`, or the number of generating cells of degree `n` (which is `0` if `P` has no generating cell of degree `n`).
+
+The list of numbers of generating cells by degree is given by `[ncells(P, n) for n ∈ range(P)]`.
 """
 ncells(T::CellTree) = length(T.parent)
 ncells(T::CellTree, n::Integer) = length(cell_range(T, n))
 
-# The largest degree of a cell of T.
+# Returns the largest degree of a generating cell of T
 _top_degree(T::CellTree) = length(T.degree_start) - 2
 
-# The numbers of cells by degree, from 0.
-_degree_counts(T::CellTree) = [ncells(T, n) for n in 0:_top_degree(T)]
+# Returns the numbers of generating cells of T by degree, from degree 0
+_degree_counts(T::CellTree) = [ncells(T, n) for n ∈ 0:_top_degree(T)]
 
 """
-    cell_range(T::CellTree, n) -> UnitRange{Int}
+    cell_range(T::CellTree, n::Integer) -> UnitRange{Int}
 
-The numbers of the cells of degree `n` (empty outside the degrees of `T`), in the order
-of the basis of the free module of degree `n`.
+Returns the range of the indices of the generating cells of degree `n`, in the order of the basis of the free module of degree `n`. The range is empty if `T` has no generating cell of degree `n`.
 """
 cell_range(T::CellTree, n::Integer) =
     0 <= n <= _top_degree(T) ? (Int(T.degree_start[n + 1]):Int(T.degree_start[n + 2] - 1)) : (1:0)
 
 """
-    cell_weight(T::CellTree, x) -> Int32
+    cell_weight(T::CellTree, x::Integer) -> Int32
 
-The weight of the cell `x`, the product of its letters, a simple of the germ.
+Returns the weight of the generating cell of index `x`, that is, the product of its letters, as a simple of the germ.
 """
 cell_weight(T::CellTree, x::Integer) = T.weight[x]
 
 """
-    cell_letter(T::CellTree, x) -> Int32
+    cell_letter(T::CellTree, x::Integer) -> Int32
 
-The last letter of the cell `x` (a simple), `0` for the cell of degree 0.
+Returns the last letter of the generating cell of index `x`, which is a simple, or `0` for the generating cell of degree 0.
 """
 cell_letter(T::CellTree, x::Integer) = T.letter[x]
 
 """
-    cell_atom(T::CellTree, x) -> Int32
+    cell_atom(T::CellTree, x::Integer) -> Int32
 
-The atom that created the cell `x` from its parent, `0` for the cell of degree 0.
+Returns the atom that created the generating cell of index `x` from its parent (see [`CellTree`](@ref)), or `0` for the generating cell of degree 0.
 """
 cell_atom(T::CellTree, x::Integer) = T.atom[x]
 
 """
-    cell_degree(T::CellTree, x) -> Int
+    cell_degree(T::CellTree, x::Integer) -> Int
 
-The degree of the cell `x`.
+Returns the degree of the generating cell of index `x`.
 """
 cell_degree(T::CellTree, x::Integer) = Int(T.degree[x])
 
 """
-    cell_children(T::CellTree, x) -> UnitRange{Int}
+    cell_children(T::CellTree, x::Integer) -> UnitRange{Int}
 
-The children of the cell `x`, contiguous, in the order given by the ordering.
+Returns the range of the indices of the children of the generating cell of index `x`, in the order in which they are kept by the construction.
 """
 cell_children(T::CellTree, x::Integer) = Int(T.child_start[x]):Int(T.child_start[x + 1] - 1)
 
 """
-    admissible_atoms(T::CellTree, x)
+    admissible_atoms(T::CellTree, x::Integer)
 
-The list of admissible atoms of the cell `x`, in the inherited order, as a view of the
-tree: the order of the root for the cell of degree 0, the atoms of the elder siblings of
-`x` otherwise.
+Returns the list of the admissible atoms of the generating cell of index `x`, in the inherited order, as a view of the tree (see [`LCMOrdering`](@ref)):
+- for the generating cell of degree ``0``, this list contains all the atoms, in the order of the root;
+- otherwise, if ``β_1, …, β_m`` are the atoms corresponding to the children of the parent of `x`, in that order, and if `x` is the child created by ``β_j``, then this list is ``β_1, …, β_{j-1}``.
 """
 admissible_atoms(T::CellTree, x::Integer) =
     x == 1 ? view(T.root_order, 1:length(T.root_order)) : view(T.atom, Int(T.child_start[T.parent[x]]):(Int(x) - 1))
 
 """
-    bar_form(T::CellTree, x) -> Vector{Int32}
+    bar_form(T::CellTree, x::Integer) -> Vector{Int32}
 
-The letters of the cell `x`, from the first: the simples `[τ₁, …, τₙ]`.
+Returns the vector `[τ₁, …, τₙ]` of the letters of the generating cell ``τ_1|⋯|τ_n`` of index `x`.
 """
 bar_form(T::CellTree, x::Integer) = _path(T.letter, T, x)
 
 """
-    atom_sequence(T::CellTree, x) -> Vector{Int32}
+    atom_sequence(T::CellTree, x::Integer) -> Vector{Int32}
 
-The atoms that created the cell `x` and its ancestors, from the first: the name of the
-cell in the snapshots (`7.3.12`).
+Returns the sequence of the atoms ``α_1, …, α_n`` that created the generating cell ``τ_1|⋯|τ_n`` of index `x`: for every ``1 ≤ i ≤ n``, the atom ``α_i`` created ``τ_1|⋯|τ_i`` from ``τ_1|⋯|τ_{i-1}``, so that ``τ_1…τ_i = (τ_1…τ_{i-1}) ∨ α_i`` holds. This sequence is the name of the generating cell in the snapshots.
 """
 atom_sequence(T::CellTree, x::Integer) = _path(T.atom, T, x)
 
+# Returns the vector [field[x₁], …, field[xₙ]], where x₁, …, xₙ = x are the ancestors of the node x of degrees 1 to n
 function _path(field::Vector{Int32}, T::CellTree, x::Integer)
     n = cell_degree(T, x)
     w = Vector{Int32}(undef, n)
     y = Int(x)
-    for i in n:-1:1
+    for i ∈ n:-1:1
         w[i] = field[y]
         y = Int(T.parent[y])
     end
     return w
 end
 
-# Signature line, counted only by some compiled instances in the coverage of Julia (J1.g).
+# The first line is counted only by some compiled instances in the coverage of Julia
 function Base.show(io::IO, T::CellTree)  # COV_EXCL_LINE
     print(io, "CellTree: ", ncells(T), " cells, by degree ", _degree_counts(T), ", ")
     show(io, T.ordering)
