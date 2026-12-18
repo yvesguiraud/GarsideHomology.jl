@@ -1,9 +1,11 @@
-# Free modules with a chosen basis.
+####################################
+# Free modules over a chosen basis #
+####################################
 
 """
     AbstractModule{R}
 
-Supertype of the modules of this layer, over a ring described by an object of type `R`. The interface is made of `base_ring(M)`, the ring, and `rank(M)`, the number of elements of a basis.
+The abstract type of the modules over a ring described by an object of type `R`, such as a ring of AbstractAlgebra or a [`MonoidAlgebra`](@ref). The interface is made of the functions `base_ring(M)`, which returns the ring, and `rank(M)`, which returns the number of elements of a basis of `M`.
 """
 abstract type AbstractModule{R} end
 
@@ -11,9 +13,14 @@ abstract type AbstractModule{R} end
     BasedFreeModule(ring::Union{AbstractAlgebra.Ring, MonoidAlgebra}, basis::AbstractVector)
     BasedFreeModule(ring::Union{AbstractAlgebra.Ring, MonoidAlgebra}, n::Integer)
 
-The free module over `ring`, an AbstractAlgebra ring or a [`MonoidAlgebra`](@ref), with the chosen basis `basis`, indexed by `1:length(basis)`. The elements of `basis` describe the elements of the basis (names, cells, …). The basis is shared, never copied, between the complexes that use it, such as a complex and its extensions of scalars. `BasedFreeModule(ring, n)` takes `Base.OneTo(n)` as basis.
+The concrete type of the free modules with a chosen basis. The first form returns the free module over `ring`, which is a ring of AbstractAlgebra or a [`MonoidAlgebra`](@ref), whose basis is made of the generators `[x]` for the elements `x` of the vector `basis`, indexed by `1:length(basis)`. The second form takes `Base.OneTo(n)` as basis; an `ArgumentError` is thrown if `n` is negative.
 
-The accessors are `rank(M)`, the number of elements of the basis, [`basis`](@ref)`(M)`, the basis, and `base_ring(M)`, the ring.
+The vector `basis` is shared, never copied, between different complexes that use it.
+
+The accessors are the following:
+- `rank(M)`: the number of elements of the basis;
+- [`basis`](@ref)`(M)`: the vector `basis`;
+- `base_ring(M)`: the ring.
 """
 struct BasedFreeModule{R <: _RingDescriptor, B <: AbstractVector} <: AbstractModule{R}
     ring::R
@@ -21,7 +28,7 @@ struct BasedFreeModule{R <: _RingDescriptor, B <: AbstractVector} <: AbstractMod
 end
 
 function BasedFreeModule(ring::_RingDescriptor, n::Integer)
-    n >= 0 || throw(ArgumentError("negative rank $n"))
+    n >= 0 || throw(ArgumentError("BasedFreeModule: the rank is negative (n = $n)"))
     return BasedFreeModule(ring, Base.OneTo(Int(n)))
 end
 
@@ -31,7 +38,7 @@ AbstractAlgebra.rank(M::BasedFreeModule) = length(M.basis)
 """
     basis(M::BasedFreeModule)
 
-The basis of `M`: the descriptors of the elements of its basis, in their order. This is a method of the function `basis` of AbstractAlgebra. The name is public but not exported, because Chevie exports a `basis` of its own: write `GarsideHomology.basis(M)`, or `using GarsideHomology: basis` when Chevie is not loaded. With Chevie loaded, `basis(M)` works without qualification, since the extension adds methods to the `basis` of Chevie.
+Returns the basis of `M`, that is, the vector of the descriptors of the elements of its basis. This is a method of the function `basis` of AbstractAlgebra. The name `basis` is public but not exported, because Chevie already exports `basis`: write `GarsideHomology.basis(M)`, or import the name with `using GarsideHomology: basis` if Chevie is not loaded. If Chevie is loaded, `basis(M)` works without qualification, since the extension adds methods to the function `basis` of Chevie.
 """
 AbstractAlgebra.basis(M::BasedFreeModule) = M.basis
 

@@ -1,26 +1,24 @@
 """
     GarsideHomology.Complexes
 
-Free modules with a basis, labelled sparse matrices, chain complexes and their homology.
+Chain complexes of free modules with a specified basis and their homology.
 
-The rings of coefficients are AbstractAlgebra rings (`AbstractAlgebra.ZZ` for now) and monoid algebras, described by [`MonoidAlgebra`](@ref). The maps of a complex over a monoid algebra are [`LabelledSparseMatrix`](@ref)es, and those of a complex over ℤ are `SparseMatrixCSC`s. The homology of a complex over ℤ, computed by `SparseElementaryDivisors`, is a [`FinitelyGeneratedGradedAbelianGroup`](@ref) of [`FinitelyGeneratedAbelianGroup`](@ref)s.
+The possible rings of coefficients are those of [AbstractAlgebra](https://github.com/Nemocas/AbstractAlgebra.jl) (only `AbstractAlgebra.ZZ` for now) and the monoid algebras (see [`MonoidAlgebra`](@ref)). The differentials of a complex over a monoid algebra are [`LabelledSparseMatrix`](@ref)es, and those of a complex over ``ℤ`` are `SparseMatrixCSC`s.
 
-This submodule depends on nothing else in GarsideHomology, and its tests build no monoid, so that it can later become a separate package.
+The homology of a complex over ``ℤ``, computed by [SparseElementaryDivisors](https://github.com/yvesguiraud/SparseElementaryDivisors.jl), is a [`FinitelyGeneratedGradedAbelianGroup`](@ref), whose modules are [`FinitelyGeneratedAbelianGroup`](@ref)s.
+
+This submodule has no dependencies on other parts of GarsideHomology, and it should evolve later into a separate package.
 """
 module Complexes
 
 using SparseArrays: SparseArrays, SparseMatrixCSC, spzeros, nnz, nzrange, rowvals, nonzeros
+
+# The functions base_ring, rank, basis, nrows and ncols are those of AbstractAlgebra; methods are added for the types of the present submodule, so that these names do not clash with AbstractAlgebra, Nemo, Hecke or Oscar
 import AbstractAlgebra
+using AbstractAlgebra: base_ring, rank, basis, nrows, ncols
+
 import SparseElementaryDivisors
 using SparseElementaryDivisors: sparse_elementary_divisors
-# The same functions as AbstractAlgebra's: methods are added for our types, so that the
-# names do not clash with AbstractAlgebra, Nemo, Hecke or Oscar. `rank` and `basis` are
-# public but not exported, because Chevie exports a `rank` (that of Chevie.Symbols, the
-# rank of a partition) and a `basis` (that of Chevie.Algebras) of its own: with Chevie
-# loaded, the package extension adds methods for our types to those functions, so that
-# `rank(M)` and `basis(M)` work without qualification; without Chevie, write
-# `using GarsideHomology: rank, basis`.
-using AbstractAlgebra: base_ring, rank, basis, nrows, ncols
 
 export BasedFreeModule, LabelledSparseMatrix, ChainComplex
 export FinitelyGeneratedModule, FinitelyGeneratedAbelianGroup
@@ -30,10 +28,11 @@ export homology, collapsible_pairs
 export base_ring, nrows, ncols
 export Notation, set_notation!, notation
 
-# MonoidAlgebra is public but not exported: Oscar exports a type of its own of that name.
+# The names rank and basis are public but not exported, because Chevie exports a function rank (the rank of a partition, in Chevie.Symbols) and a function basis (in Chevie.Algebras); if Chevie is loaded, the package extension adds methods for the types of the present submodule to these functions, so that rank(M) and basis(M) work without qualification; otherwise, write `using GarsideHomology: rank, basis`
+# The name MonoidAlgebra is public but not exported, because Oscar exports a type with that name
 public rank, basis, MonoidAlgebra, AbstractMonoid, AbstractModule, AbstractChainComplex, label_type, identity_label, check_invariants
-# The graded basis of a complex, basis(C), the elements of the modules and the differential
-# as an object, differential(C).
+
+# Types of the graded basis of a complex C, of the elements of the modules, and of the differential of C
 public GradedBasis, BasedFreeModuleElement, Differential
 
 include("arithmetic.jl")

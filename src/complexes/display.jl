@@ -1,24 +1,30 @@
-# The detailed displays: a complex shows its bases, one line per degree, and
-# the boundaries of its generators; its differential the boundaries alone; an element, in
-# full. With :limit (the REPL), everything keeps within the screen: the lines of the bases
-# are cut in the middle, the list of the boundaries keeps its beginning and its end, a long
-# boundary is cut at the width of the screen; for bases of cells, the boundaries of degree 1,
-# d(a) = a[] - []a, are omitted but for a reminder. Without :limit, everything is written.
+#####################
+# Detailed displays #
+#####################
 
-# Hooks of the bases: the title of the section of the bases, whether the boundaries of the
-# lowest degree but one are omitted (cells), and the writing of a generator without brackets.
+# A complex is displayed as the list of its bases, one degree per line, with the boundaries of its generators; a differential is displayed as the list of boundaries of the generators
+# When displaying in the REPL, if the property :limit is set, the displays are cut to fit into the screen
+
+# ------------------ #
+# Hooks of the bases #
+# ------------------ #
+
+# The hooks of the bases give the title of the section of the bases, tell whether the boundaries of the degree lo + 1 are omitted (for the bases of generating cells), and write a generator without brackets
 _basis_title(::AbstractVector) = "Basis"  # COV_EXCL_LINE (a constant, folded by the compiler)
 _omits_first_boundaries(::AbstractVector) = false  # COV_EXCL_LINE (a constant, folded by the compiler)
 _write_plain_generator(io::IO, ::Notation, b::AbstractVector, i::Integer) = print(io, b[i])
 
-# Writes v, cut after the last term that keeps it within `width` characters, followed by
-# " … (k terms)" (the first term is always written).
+# -------- #
+# Elements #
+# -------- #
+
+# Writes an element v, cut after the last term that keeps it within `width` characters and followed by " … (k terms)", where k is the number of terms of v (the first term is always written)
 function _write_element_limited(io::IO, v::BasedFreeModuleElement, w::_ElementWriter, width::Integer)
     iszero(v) && return print(io, "0")
     n = length(v.indices)
     tail = " … ($n terms)"
     used = 0
-    for k in 1:n
+    for k ∈ 1:n
         piece = sprint(context = io) do s
             c = v.coefficients[k]
             print(s, k == 1 ? (c < 0 ? "-" : "") : (c < 0 ? " - " : " + "))
@@ -32,15 +38,16 @@ function _write_element_limited(io::IO, v::BasedFreeModuleElement, w::_ElementWr
     return nothing
 end
 
-# With :limit, on one line (inside a vector, for instance); at the REPL, within the screen.
+# Writes v on one line, cut at the width of the screen if io has the property :limit (inside a vector, for instance)
 function Base.show(io::IO, v::BasedFreeModuleElement)
     w = _ElementWriter(v.parent, notation(io))
     get(io, :limit, false)::Bool ? _write_element_limited(io, v, w, displaysize(io)[2]) : _write_element(io, v, w)
     return nothing
 end
 
-# Inside a container, which sets :typeinfo (the arrays print their elements with this method,
-# d.(basis(P[n]))), on one line; alone, within the screen.
+# Displays v in full if :limit is not set
+# Displays v on one line if :limit is set, and the display is inside a container setting the property :typeinfo (for instance, when an array such as d.(basis(P[n])) prints its elements)
+# Displays v to fit within the screen if :limit is set, but the condition on the container is not met
 function Base.show(io::IO, ::MIME"text/plain", v::BasedFreeModuleElement)
     w = _ElementWriter(v.parent, notation(io))
     get(io, :limit, false)::Bool || return _write_element(io, v, w)
@@ -50,17 +57,20 @@ function Base.show(io::IO, ::MIME"text/plain", v::BasedFreeModuleElement)
     return nothing
 end
 
-# What the lines of the boundaries of the degree n need, computed once.
+# ---------- #
+# Boundaries #
+# ---------- #
+
+# Data for the lines of the boundaries of the degree n, computed once
 struct _BoundaryWriter{G, W <: _ElementWriter}
-    generators::G             # for the generators of C_n, without brackets
-    elements::W               # for the elements of C_{n-1}
+    generators::G             # writer of the generators of C_n, without brackets
+    elements::W               # writer of the elements of C_{n-1}
 end
 
 _BoundaryWriter(C::AbstractChainComplex, N::Notation, n::Integer) =
     _BoundaryWriter(_generator_writer(C[n].basis, N), _ElementWriter(C[n - 1], N))
 
-# The line "d(x) = …" of the i-th generator of degree n, its boundary within `width`
-# characters (typemax(Int): in full).
+# Writes the line "d(x) = …" of the generator of index i of degree n, with its boundary cut within `width` characters (written in full if width = typemax(Int))
 function _write_boundary(io::IO, C::AbstractChainComplex, N::Notation, w::_BoundaryWriter, n::Integer,
                          i::Integer, width::Integer)
     head = sprint(context = io) do s
@@ -75,14 +85,14 @@ function _write_boundary(io::IO, C::AbstractChainComplex, N::Notation, w::_Bound
     return nothing
 end
 
-# The lines of the boundaries of C, `used` lines being already written.
+# Writes the lines of the boundaries of C, where used is the number of lines already written
 function _show_boundaries(io::IO, C::AbstractChainComplex, used::Integer)
     N = notation(io)
     limited = get(io, :limit, false)::Bool
     rows, columns = displaysize(io)
     width = limited ? columns - 2 : typemax(Int)
     lo, hi = first(range(C)), last(range(C))
-    writers = Dict(n => _BoundaryWriter(C, N, n) for n in (lo + 1):hi)
+    writers = Dict(n => _BoundaryWriter(C, N, n) for n ∈ (lo + 1):hi)
     start = limited && _omits_first_boundaries(C[lo].basis) ? lo + 2 : lo + 1
     lines = used
     if start > lo + 1 && rank(C[lo + 1]) > 0
@@ -92,28 +102,28 @@ function _show_boundaries(io::IO, C::AbstractChainComplex, used::Integer)
         lines += 1
     end
     degrees = start:hi
-    counts = [rank(C[n]) for n in degrees]
+    counts = [rank(C[n]) for n ∈ degrees]
     total = sum(counts; init = 0)
     budget = limited ? max(rows - lines - 2, 3) : total
     if total <= budget
-        for k in 1:total
+        for k ∈ 1:total
             _boundary_line(io, C, N, writers, degrees, counts, width, k)
         end
     else
         head = cld(budget - 1, 2)
         tail = budget - 1 - head
-        for k in 1:head
+        for k ∈ 1:head
             _boundary_line(io, C, N, writers, degrees, counts, width, k)
         end
         print(io, "\n  ⋮ ($(total - head - tail) more boundaries)")
-        for k in (total - tail + 1):total
+        for k ∈ (total - tail + 1):total
             _boundary_line(io, C, N, writers, degrees, counts, width, k)
         end
     end
     return nothing
 end
 
-# The line of the k-th boundary of the degrees `degrees`, of ranks `counts`.
+# Writes the line of the k-th boundary of the generators of the degrees degrees, whose ranks are counts
 function _boundary_line(io::IO, C::AbstractChainComplex, N::Notation, writers, degrees, counts::Vector{Int},
                         width::Integer, k::Integer)
     n, i = _locate(degrees, counts, k)
@@ -122,21 +132,25 @@ function _boundary_line(io::IO, C::AbstractChainComplex, N::Notation, writers, d
     return nothing
 end
 
-# The degree and the index of the k-th generator of the degrees `degrees`, of ranks `counts`.
+# Returns the degree and the index of the k-th generator of the degrees degrees, whose ranks are counts
 function _locate(degrees, counts::Vector{Int}, k::Integer)
     r = Int(k)
-    for (n, c) in zip(degrees, counts)
+    for (n, c) ∈ zip(degrees, counts)
         r <= c && return (n, r)
         r -= c
     end
     throw(BoundsError(counts, k))    # COV_EXCL_LINE (k is at most the sum of the counts)
 end
 
+# --------------------------- #
+# Complexes and differentials #
+# --------------------------- #
+
 function Base.show(io::IO, ::MIME"text/plain", C::AbstractChainComplex)
     show(io, C)
     print(io, "\n", _basis_title(C[first(range(C))].basis), ":")
     width = displaysize(io)[2]
-    for n in range(C)
+    for n ∈ range(C)
         prefix = "  $n: "
         print(io, "\n", prefix)
         _print_limited(io, basis(C[n]), width - textwidth(prefix))

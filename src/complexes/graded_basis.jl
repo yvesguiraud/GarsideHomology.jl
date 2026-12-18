@@ -1,24 +1,28 @@
-# The graded basis of a complex, and the printing of long lists within a line. The
-# generators are read from their written form with the elements (elements.jl).
+#############################
+# Graded bases of complexes #
+#############################
 
 """
-    GradedBasis
+    GradedBasis{C <: AbstractChainComplex}
 
-The graded basis of a chain complex `C`, as returned by `basis(C)`. For `n` in `range(X)`, the degrees of `C`, `X[n]` is the basis of `C_n`, `basis(C[n])`; a `BoundsError` is thrown outside these degrees. The other operations are:
-- `X[end]`, and `length(X)`, the number of degrees;
-- `pairs(X)`, which gives the degrees and the bases;
-- the iteration over the bases, by increasing degree.
+The concrete type of the graded bases of chain complexes, as returned by `basis(C)` for a chain complex `C`. If `X = basis(C)`, then `range(X)` is the range of the degrees of `C`, and, for `n` in `range(X)`, `X[n]` is the basis `basis(C[n])` of ``C_n``; a `BoundsError` is thrown outside these degrees.
 
-At the REPL, a graded basis is shown with one line per degree, cut in the middle when it is too long; `show(io, X)` gives the summary line.
+The other operations are the following:
+- `X[begin]` and `X[end]`: the bases of the lowest and of the highest degrees;
+- `length(X)`: the number of degrees;
+- `keys(X)` and `pairs(X)`: the degrees, and the pairs made of a degree and of its basis;
+- the iteration: the bases, by increasing degree.
+
+At the REPL, a graded basis is displayed with one line per degree, which is cut in the middle if it is too long; `show(io, X)` writes a summary line, with the degrees and the ranks.
 """
 struct GradedBasis{C <: AbstractChainComplex}
-    complex::C
+    complex::C    # the complex C of basis(C)
 end
 
 """
     basis(C::AbstractChainComplex) -> GradedBasis
 
-The graded basis of the complex `C`, a [`GradedBasis`](@ref), such that `basis(C)[n] == basis(C[n])`. This is a method of the function `basis` of AbstractAlgebra, as `basis(M)` for a module.
+Returns the graded basis of the complex `C`: a [`GradedBasis`](@ref) `X` such that `X[n] == basis(C[n])` holds for every degree `n` of `C`. This is a method of the function `basis` of AbstractAlgebra, as `basis(M)` for a module `M`.
 """
 AbstractAlgebra.basis(C::AbstractChainComplex) = GradedBasis(C)
 
@@ -34,37 +38,42 @@ function Base.iterate(X::GradedBasis, n::Int = first(range(X)))
     return X[n], n + 1
 end
 
-Base.:(==)(X::GradedBasis, Y::GradedBasis) = range(X) == range(Y) && all(X[n] == Y[n] for n in range(X))
+Base.:(==)(X::GradedBasis, Y::GradedBasis) = range(X) == range(Y) && all(X[n] == Y[n] for n ∈ range(X))
 Base.hash(X::GradedBasis, h::UInt) = hash(range(X), hash(:GradedBasis, h))
 
 Base.show(io::IO, X::GradedBasis) =
-    print(io, "GradedBasis in degrees ", range(X), ", ranks ", [length(X[n]) for n in range(X)])
+    print(io, "GradedBasis in degrees ", range(X), ", ranks ", [length(X[n]) for n ∈ range(X)])
 
 function Base.show(io::IO, ::MIME"text/plain", X::GradedBasis)
     print(io, "GradedBasis in degrees ", range(X))
     width = displaysize(io)[2]
-    for n in range(X)
+    for n ∈ range(X)
         prefix = "  $n: "
         print(io, "\n", prefix)
         _print_limited(io, X[n], width - textwidth(prefix))
     end
 end
 
-# Prints the elements of v separated by ", ". When io has :limit, the line keeps within
-# `width` characters: as many elements as fit, taken alternately at the head and at the
-# tail, with "…" between them (the first element is always written).
+# ---------------------------------- #
+# Printing of long lists on one line #
+# ---------------------------------- #
+
+# Used by the displays of the graded bases (above) and of the complexes (display.jl)
+
+# Prints the elements of v, separated by ", "
+# If io has the property :limit, the line keeps within width characters: it contains as many elements as fit, taken alternately at the head and at the tail of v, with "…" between them, and the first element is always written
 function _print_limited(io::IO, v::AbstractVector, width::Integer)
     n = length(v)
     text(k) = sprint(print, v[k]; context = io)
     if !(get(io, :limit, false)::Bool) || _fits(text, n, width)
-        for k in 1:n
+        for k ∈ 1:n
             k > 1 && print(io, ", ")
             print(io, text(k))
         end
         return nothing
     end
     head, tail = String[], String[]
-    used = 0                                 # widths of the elements kept and their separators
+    used = 0                                 # width of the elements kept and of their separators
     i, j = 1, n
     from_head = true
     while i <= j
@@ -82,18 +91,18 @@ function _print_limited(io::IO, v::AbstractVector, width::Integer)
         end
         from_head = !from_head
     end
-    # Not all kept, since they do not fit (only the first one when it is too wide alone).
+    # Here some elements are left out, since they do not fit (all of them but the first one, if the first one alone is too wide)
     print(io, join(head, ", "))
     i <= j && print(io, isempty(tail) ? ", …" : ", …, ")
     print(io, join(tail, ", "))
     return nothing
 end
 
-# Whether the n elements, separated by ", ", hold in `width` characters; only the elements
-# up to the first overflow are written.
+# Tests whether the n elements whose texts are given by text, separated by ", ", fit in width characters
+# Computed up to the first element that overflows, so that the texts of the following elements are not computed
 function _fits(text, n::Integer, width::Integer)
     total = 0
-    for k in 1:n
+    for k ∈ 1:n
         total += textwidth(text(k)) + (k > 1 ? 2 : 0)
         total > width && return false
     end

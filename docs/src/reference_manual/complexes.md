@@ -8,49 +8,47 @@ CurrentModule = GarsideHomology.Complexes
 Complexes
 ```
 
-The exported names of `GarsideHomology.Complexes` are also exported by `GarsideHomology`. Some of its public names are also public in `GarsideHomology`: `rank`, `basis`, `MonoidAlgebra`, `GradedBasis`, `BasedFreeModuleElement` and `Differential`. The others are written with the name of the submodule, as in `GarsideHomology.Complexes.AbstractChainComplex`. With Chevie loaded, `basis` and `rank` can be written without qualification, since the extension adds methods to the functions of Chevie that have these names.
+The exported names of `GarsideHomology.Complexes` are also exported by `GarsideHomology`. The following public names of `Complexes` are also public in `GarsideHomology`: `rank`, `basis`, `MonoidAlgebra`, `GradedBasis`, `BasedFreeModuleElement` and `Differential`. The other public names are called with the name of the submodule, as in `GarsideHomology.Complexes.AbstractChainComplex`. If Chevie is loaded, `basis` and `rank` can be written without qualification, since the extension adds methods to the corresponding functions of Chevie.
 
-## Rings and monoid algebras
+The function `homology` and the types and functions for `FinitelyGeneratedModule`s are described on the page [Homology of monoids](homology.md).
+
+## Types and functions for monoids and monoid algebras
 
 ```@docs
 AbstractMonoid
 MonoidAlgebra
+label_type
+identity_label
 ```
 
-## Modules
+## Types and functions for free modules
 
 ```@docs
 AbstractModule
 BasedFreeModule
+BasedFreeModuleElement
 basis
 ```
 
-## Labelled sparse matrices
+## Types and functions for labelled sparse matrices
 
 ```@docs
 LabelledSparseMatrix
 labels
 extend_scalars
+check_invariants
 ```
 
-## Chain complexes
-
-The docstrings of `AbstractChainComplex` include the methods that build the elements of a complex: `C("…")` from their written form, and, for a resolution, `P(x)` from a cell and `P(G(2), G(1, 2))` from germ elements. The cells themselves are given by [`Cell`](@ref GarsideHomology.Cell).
+## Types and functions for chain complexes
 
 ```@docs
 AbstractChainComplex
 ChainComplex
+GradedBasis
+Differential
 differential
 is_square_zero
 collapsible_pairs
-```
-
-## Graded bases and elements
-
-```@docs
-GradedBasis
-BasedFreeModuleElement
-Differential
 ```
 
 ## Display
@@ -59,24 +57,4 @@ Differential
 Notation
 notation
 set_notation!
-```
-
-## Finitely generated modules
-
-```@docs
-FinitelyGeneratedModule
-FinitelyGeneratedAbelianGroup
-torsion
-FinitelyGeneratedGradedModule
-FinitelyGeneratedGradedAbelianGroup
-```
-
-The function `homology` is documented, with all its methods, on the page [Homology of monoids](homology.md).
-
-## For developers
-
-```@docs
-label_type
-identity_label
-check_invariants
 ```
