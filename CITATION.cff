@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "GarsideHomology.jl"
+abstract: >-
+  Small free resolutions of Garside monoids and their homology, in Julia: the reduced lcm
+  resolution, a variant of the resolution of Dehornoy and Lafont with fewer cells, checked
+  by a certificate, and the homology of the group with coefficients in a module of rank one,
+  computed from the elementary divisors of the differentials.
+authors:
+  - family-names: Guiraud
+    given-names: Yves
+    affiliation: "Université Paris Cité, Sorbonne Université, CNRS, INRIA, IMJ-PRG, F-75013 Paris, France"
+    email: yves.guiraud@imj-prg.fr
+    website: "https://www.imj-prg.fr/~yves.guiraud"
+license: MIT
+repository-code: "https://github.com/yvesguiraud/GarsideHomology.jl"
+keywords:
+  - Garside monoids
+  - braid groups
+  - complex reflection groups
+  - free resolutions
+  - group homology
+  - Julia
+references:
+  - type: software
+    title: "SparseElementaryDivisors.jl"
+    authors:
+      - family-names: Guiraud
+        given-names: Yves
+    repository-code: "https://github.com/yvesguiraud/SparseElementaryDivisors.jl"
+    license: MIT
+  - type: article
+    title: "The development version of the CHEVIE package of GAP3"
+    authors:
+      - family-names: Michel
+        given-names: Jean
+    journal: "Journal of Algebra"
+    volume: 435
+    year: 2015
+    start: 308
+    end: 336
+    doi: 10.1016/j.jalgebra.2015.03.031
