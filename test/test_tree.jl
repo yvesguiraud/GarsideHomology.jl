@@ -152,7 +152,7 @@ end
     end
 
     @testset "Lazy germ" begin
-        # The same cells for B⁺(A₃) from the lazy germ, whose simples are numbered as met.
+        # The same cells for B⁺(A₃) from the lazy germ, whose simples are indexed as met.
         H = GarsideHomology.CoxeterGerm(Chevie.cartan(A(3)))
         L = CellTree(H)
         T = CellTree(germ(Chevie.BraidMonoid(A(3))))
@@ -161,12 +161,13 @@ end
     end
 
     @testset "Exports" begin
-        for s in (:CellTree, :Cell, :cell_range, :cell_letter, :cell_atom,
+        for s in (:CellTree, :cell_range, :cell_letter, :cell_atom,
                   :cell_children, :admissible_atoms, :bar_form)
             @test Base.ispublic(GarsideHomology, s) && !Base.isexported(GarsideHomology, s)
         end
-        @test Base.isexported(GarsideHomology, :ncells)     # also for resolutions (J1.g)
-        for s in (:cell_weight, :cell_degree, :atom_sequence)  # also for a Cell (J1.h)
+        @test Base.isexported(GarsideHomology, :Cell)       # Cell(P, "2|12") for the user
+        @test Base.isexported(GarsideHomology, :ncells)     # also for resolutions
+        for s in (:cell_weight, :cell_degree, :atom_sequence)  # also for a Cell
             @test Base.isexported(GarsideHomology, s)
         end
     end

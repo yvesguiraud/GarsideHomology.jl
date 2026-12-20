@@ -1,35 +1,33 @@
-# Certificates of the lcm resolutions (J1.e, task e1): homogeneity of the terms, ∂² = 0 in
-# the bimodules and Euler characteristic by weight (correctness); no term 1·y·1, cells of
-# each weight in a single degree, lengths of the labels (properties).
+#######################################
+# Certificates of the lcm resolutions #
+#######################################
+
+# Correctness: homogeneity of the terms, d² = 0, and Euler characteristic by weight
+# Properties: no term 1[y]1, generating cells of each weight in a single degree, and lengths of the labels
 
 """
     ResolutionCertificate
 
-The report of [`certify`](@ref) on a resolution of bimodules over a germ. Each check gives
-a number of failures, `0` when it passes, or `nothing` when it was not done.
+The concrete type of the reports returned by [`certify`](@ref) for an lcm resolution. Each check returns a number of failures (`0` if the check passes), or `nothing` if the check was not done.
 
-Correctness, which must hold for every ordering, minimal or not:
-- `homogeneity`: the terms `σ y τ` of a boundary `∂x` with `σ·π(y)·τ ≠ π(x)`, `π` being the
-  weight of a cell;
-- `square_zero`: the columns of `d_n ∘ d_{n+1}` that are not zero, computed in the
-  bimodules with the products of the germ (`nothing` with `square_zero = false`);
-- `euler`: the simples `ω` where the Euler characteristic of the cells of weight `ω`,
-  `Σₙ (−1)ⁿ cₙ(ω)`, differs from `μ(1, ω)` (`nothing` without the Möbius function).
+The following checks must pass for every resolution:
+- `homogeneity`: the number of terms ``σ[y]τ`` of the boundaries ``dx`` such that ``σπ(y)τ ≠ π(x)``, where ``π(x)`` denotes the weight of a generating cell ``x``;
+- `square_zero`: the number of nonzero columns of the matrices of ``d_n ∘ d_{n+1}`` (`nothing` if `square_zero = false`);
+- `euler`: the number of simples ``ω`` such that the Euler characteristic ``\\sum_n (-1)^n c_n(ω)`` of the generating cells of weight ``ω`` differs from ``μ(1, ω)``, where ``c_n(ω)`` is the number of generating cells of degree ``n`` and weight ``ω``, and ``μ`` is the Möbius function of the lattice of simples (`nothing` if ``μ`` is not computed).
 
-Properties, never failures of the resolution:
-- `identity_terms[n + 1]`: the terms `1·y·1` of `d_n`, which a minimal resolution has none;
-- `split_weights`: the weights whose cells lie in several degrees (`nothing` without μ);
-  with the Euler characteristic, none means `cₙ(ω) = |μ(1, ω)|` in a single degree;
-- `mobius_sum`: `Σ_ω |μ(1, ω)|`, the number of cells of such a resolution;
-- `max_label_length[n + 1]`: the largest `ℓ(σ) + ℓ(τ)` over the terms of `d_n` (0 if there
-  are none).
+The following checks give information on the properties of a resolution:
+- `identity_terms[n + 1]`: the number of terms ``1[y]1`` of ``d_n`` (a minimal resolution has none);
+- `split_weights`: the number of weights whose generating cells have several degrees (`nothing` if ``μ`` is not computed); if there is no such weight and the Euler characteristic is correct, then, for every simple ``ω``, the generating cells of weight ``ω`` all have the same degree ``n``, and ``c_n(ω) = |μ(1, ω)|`` holds;
+- `mobius_sum`: the sum ``\\sum_ω |μ(1, ω)|``, which is the number of generating cells of such a resolution;
+- `max_label_length[n + 1]`: the largest value of ``ℓ(σ) + ℓ(τ)`` over the terms ``σ[y]τ`` of ``d_n`` (`0` if ``d_n`` has no term).
 
-Also: `cells[n + 1]` and `terms[n + 1]`, the numbers of cells of degree `n` and of terms of
-`d_n`; `mobius_method`, how μ was computed (`:crosscut`, `:layers` or `:none`);
-`failures`, the first failure of each failed check, in words (degree, cell named by its
-atom sequence as in the snapshots, term or weight); `times`, the seconds of each step.
+The other fields are:
+- `cells[n + 1]` and `terms[n + 1]`: the number of generating cells of degree `n` and the number of terms of ``d_n``;
+- `mobius_method`: the method used to compute ``μ`` (`:crosscut`, `:layers` or `:none`, see [`certify`](@ref));
+- `failures`: a description of the first failure of each failed check, giving the degree, the generating cell (named by its atom sequence, as in the snapshots), and the term or the weight;
+- `times`: the time taken by each step, in seconds.
 
-Read it with [`is_correct`](@ref), [`is_minimal`](@ref) and [`is_linear`](@ref).
+The functions [`is_correct`](@ref), [`is_minimal`](@ref) and [`is_linear`](@ref) summarise the report.
 """
 struct ResolutionCertificate
     cells::Vector{Int}
@@ -49,67 +47,56 @@ end
 """
     is_correct(c::ResolutionCertificate) -> Bool
 
-Whether the three checks of correctness were done and passed: homogeneity, ∂² = 0 and the
-Euler characteristic by weight. A check that was not done gives `false`: the resolution is
-then not certified.
+Tests whether the three checks of correctness of the report `c` were done and passed: homogeneity, ``d² = 0``, and the Euler characteristic by weight (see [`ResolutionCertificate`](@ref)). If one of these checks was not done, the result is `false`: the resolution is then not certified.
 """
 is_correct(c::ResolutionCertificate) = c.homogeneity == 0 && c.square_zero === 0 && c.euler === 0
 
 """
     is_minimal(c::ResolutionCertificate) -> Bool
 
-Whether the differential has no term `1·y·1`: the criterion of minimality of a resolution
-graded by the weight.
+Tests, from the report `c`, whether the differential has no term ``1[y]1``: this is a criterion of minimality of a resolution graded by the weight.
 """
 is_minimal(c::ResolutionCertificate) = all(iszero, c.identity_terms)
 
 """
     is_linear(c::ResolutionCertificate) -> Bool
 
-Whether every term `σ y τ` of the differential has `ℓ(σ) + ℓ(τ) = 1`: no term `1·y·1` and
-at most 1 in each degree.
+Tests, from the report `c`, whether every term ``σ[y]τ`` of the differential satisfies ``ℓ(σ) + ℓ(τ) = 1``, that is, whether the differential has no term ``1[y]1`` and the largest value of ``ℓ(σ) + ℓ(τ)`` is at most ``1`` in each degree.
 """
 is_linear(c::ResolutionCertificate) = is_minimal(c) && all(<=(1), c.max_label_length)
 
-# Above this number of atoms, mobius = :auto does not use the crosscut (2^N sets of atoms);
-# above the second one, mobius = :crosscut is refused.
-const _CROSSCUT_AUTO = 16
-const _CROSSCUT_MAX = 24
+# The crosscut theorem computes the Möbius function by enumerating the 2^N sets of atoms, so that it is limited to germs with few atoms
+const _CROSSCUT_AUTO = 16  # largest number of atoms for which mobius = :auto uses the crosscut theorem (2^16 = 65 536 sets of atoms)
+const _CROSSCUT_MAX = 24   # largest number of atoms accepted with mobius = :crosscut (2^24, about 1.7×10⁷ sets of atoms)
 
 """
-    certify(R::LCMResolution; square_zero = true, mobius = :auto,
-            nworkers = Threads.nthreads()) -> ResolutionCertificate
+    certify(P::LCMResolution; square_zero::Bool = true, mobius::Symbol = :auto,
+            nworkers::Integer = Threads.nthreads()) -> ResolutionCertificate
 
-Check the lcm resolution `R` ([`lcm_resolution`](@ref)) and return the report, a
-[`ResolutionCertificate`](@ref); a failed check is a field of the report, never an
-exception.
+Checks the lcm resolution `P` (see [`lcm_resolution`](@ref)), and returns the report, as a [`ResolutionCertificate`](@ref). A failed check is recorded in the report, and never throws an exception.
 
-- Homogeneity, terms `1·y·1` and lengths of the labels: one pass over the terms.
-- ∂² = 0 in the bimodules: each column of `d_{n+1}` composed with the columns of `d_n`, the
-  products of simples read in the germ, then put in normal form. With `nworkers > 1` and a
-  germ safe for concurrent reads (a `TableGerm`), the columns are split between `nworkers`
-  tasks; a lazy germ stays on one thread. `square_zero = false` skips this check, the
-  costliest.
-- The Möbius function μ(1, ω), for the Euler characteristic and the degrees by weight:
-  `mobius = :crosscut` by the crosscut theorem of Rota (2^N lcms, any germ, at most 24
-  atoms), `:layers` by a pass over the intervals (a germ that lists its simples), `:none`
-  to skip; `:auto` takes the crosscut up to 16 atoms (the braid monoids of Coxeter groups,
-  even lazy), the layers above (the dual braid monoids).
+The checks are done as follows:
+- the homogeneity, the terms ``1[y]1`` and the lengths of the labels are computed in one pass over the terms of the differential;
+- ``d² = 0`` is checked: each column of ``d_{n+1}`` is composed with the columns of ``d_n``, with the products of simples given by the germ, and the result is put in normal form. If `nworkers > 1` and the germ is safe for concurrent reads (e.g. a `TableGerm`), the columns are split between `nworkers` tasks; for a lazy germ (e.g. a `CoxeterGerm`), the computation is done in a single task. With `square_zero = false`, this check, which is the costliest, is skipped;
+- the values ``μ(1, ω)`` of the Möbius function, used for the Euler characteristic and for the degrees by weight, are computed according to the keyword argument `mobius`:
+   - `:crosscut` uses the crosscut theorem of Rota, with ``2^N`` right lcms for ``N`` atoms; it applies to any germ with at most 24 atoms;
+   - `:layers` makes one pass over the intervals of the lattice of simples, for a germ whose simples are all indexed;
+   - `:none` skips this check;
+   - `:auto` uses `:crosscut` up to 16 atoms (for example, for the classical braid monoids of Coxeter groups, even with a lazy germ), `:layers` above 16 atoms for a germ whose simples are all indexed (for example, for the dual braid monoids), and `:none` otherwise.
 
-The arithmetic of the coefficients is checked: an overflow throws an `OverflowError`
-rather than a wrong report.
+The arithmetic of the coefficients is checked: an overflow throws an `OverflowError`, instead of giving a wrong report. An `ArgumentError` is thrown if the complex is not an lcm resolution, if `mobius` is not one of the values above or cannot be used for the germ, or if `nworkers < 1`.
 """
 function certify(R::LCMResolution; square_zero::Bool = true, mobius::Symbol = :auto,
                  nworkers::Integer = Threads.nthreads())
-    nworkers >= 1 || throw(ArgumentError("certify: nworkers = $nworkers, at least 1 expected"))
+    nworkers >= 1 || throw(ArgumentError("certify: nworkers must be at least 1 (nworkers = $nworkers)"))
     T = cell_tree(R)
     G = T.germ
     method = _mobius_method(G, mobius)
     top = last(range(R))
     failures = Pair{Symbol, String}[]
     times = Pair{Symbol, Float64}[]
-    cells = [ncells(T, n) for n in 0:top]
-    terms = [nnz(differential(R, n)) for n in 0:(top - 1)]
+    cells = [ncells(T, n) for n ∈ 0:top]
+    terms = [nnz(differential(R, n)) for n ∈ 0:(top - 1)]
 
     t = time_ns()
     homogeneity, identity_terms, max_length, h_failure = _homogeneity(R, T)
@@ -141,44 +128,45 @@ end
 certify(::AbstractChainComplex; kwargs...) =
     throw(ArgumentError("certify: the complex is not an lcm resolution (see lcm_resolution)"))
 
+# Returns the method used to compute the Möbius function, after checking that it can be used for G
 function _mobius_method(G::AbstractGerm, mobius::Symbol)
     N = natoms(G)
     if mobius === :auto
-        return N <= _CROSSCUT_AUTO ? :crosscut : applicable(_simple_numbers, G) ? :layers : :none
+        return N <= _CROSSCUT_AUTO ? :crosscut : applicable(_simple_indices, G) ? :layers : :none
     elseif mobius === :crosscut
         N <= _CROSSCUT_MAX ||
-            throw(ArgumentError("certify: mobius = :crosscut needs the 2^$N sets of atoms; at most $_CROSSCUT_MAX atoms"))
+            throw(ArgumentError("certify: mobius = :crosscut is limited to $_CROSSCUT_MAX atoms (the germ has $N atoms)"))
     elseif mobius === :layers
-        applicable(_simple_numbers, G) ||
-            throw(ArgumentError("certify: mobius = :layers needs a germ that lists its simples (a tabulated germ)"))
+        applicable(_simple_indices, G) ||
+            throw(ArgumentError("certify: mobius = :layers needs a germ whose simples are all indexed (a tabulated germ)"))
     elseif mobius !== :none
-        throw(ArgumentError("certify: mobius = :$mobius, expected :auto, :crosscut, :layers or :none"))
+        throw(ArgumentError("certify: mobius must be :auto, :crosscut, :layers or :none (mobius = :$mobius)"))
     end
     return mobius
 end
 
+# Returns the time elapsed since t, in seconds
 _seconds(t::UInt64) = (time_ns() - t) / 1e9
 
-# The product of two simples, the identity 0 without a call to the germ; nothing if it is
-# not simple.
+# Returns the product of the simples s and t (0 for the identity), or nothing if it is not a simple
 @inline function _mul_or_nothing(G::AbstractGerm, s::Integer, t::Integer)
     iszero(s) && return Int32(t)
     iszero(t) && return Int32(s)
     return product(G, s, t)
 end
 
-# Names in the messages: a cell by its atom sequence ("-" for the cell of degree 0), as in
-# the snapshots; a term as in their D lines.
+# Display of a generating cell in messages (as in the snapshots): as an atom sequence ("-" for the generating cell of degree 0)
 _cell_string(T::CellTree, x::Integer) = cell_degree(T, x) == 0 ? "-" : join(atom_sequence(T, x), '.')
+
+# Display of a term in messages (as in the lines "D" of the snapshots)
 _term_string(G::AbstractGerm, T::CellTree, c::Integer, σ::Integer, y::Integer, τ::Integer) =
     string(c > 0 ? "+$c" : "$c", " ", _simple_string(G, σ), " [", _cell_string(T, y), "] ", _simple_string(G, τ))
 
-# ------------------------------------------------------------------------------------
-# Homogeneity, terms 1·y·1, lengths of the labels
+# ----------------------------------------------- #
+# Homogeneity, terms 1[y]1, lengths of the labels #
+# ----------------------------------------------- #
 
-# One pass over the terms of the differential: the number of terms σ y τ of ∂x with
-# σ·π(y)·τ ≠ π(x), the terms 1·y·1 and the largest ℓ(σ) + ℓ(τ) of each d_n, the first
-# inhomogeneous term in words (or nothing).
+# Returns, in one pass over the terms of the differential: the number of terms σ[y]τ of the boundaries dx such that σπ(y)τ ≠ π(x); the numbers of terms 1[y]1 and the largest values of ℓ(σ) + ℓ(τ) in each d_n; and the description of the first inhomogeneous term (or nothing)
 function _homogeneity(R::LCMResolution, T::CellTree)
     G = T.germ
     top = last(range(R))
@@ -186,15 +174,15 @@ function _homogeneity(R::LCMResolution, T::CellTree)
     first_bad = nothing
     identity = zeros(Int, top)
     max_length = zeros(Int, top)
-    for n in 0:(top - 1)
+    for n ∈ 0:(top - 1)
         d = differential(R, n)
         rows, labs, vals = rowvals(d), labels(d), nonzeros(d)
         row0 = first(cell_range(T, n)) - 1
         col0 = first(cell_range(T, n + 1)) - 1
-        for j in 1:size(d, 2)
+        for j ∈ 1:size(d, 2)
             x = col0 + j
             πx = cell_weight(T, x)
-            for k in nzrange(d, j)
+            for k ∈ nzrange(d, j)
                 y = row0 + Int(rows[k])
                 σ, τ = labs[k]
                 max_length[n + 1] = max(max_length[n + 1], length(G, σ) + length(G, τ))
@@ -213,21 +201,19 @@ function _homogeneity(R::LCMResolution, T::CellTree)
     return bad, identity, max_length, first_bad
 end
 
-# ------------------------------------------------------------------------------------
-# ∂² = 0 in the bimodules
+# ------ #
+# d² = 0 #
+# ------ #
 
-# The columns of d_n ∘ d_{n+1} that are not zero, over all n, for a complex of bimodules
-# over the germ G: their number and the first one in the order (n, column), as
-# (n, column, info), info being its first remaining term (a BimoduleTerm whose cell is a
-# row of d_n) or the pair of simples whose product is not simple; nothing if there is none.
-# The columns are composed independently, split between nworkers tasks when the germ is
-# safe for concurrent reads; the result does not depend on the split.
+# Returns the number of nonzero columns of the matrices of d_n ∘ d_{n+1}, over all n, for a complex of bimodules over the germ G, and the first of these columns in the order (n, column), or nothing if there is none
+# The first column is given as (n, column, info), where info is its first remaining term (a BimoduleTerm whose cell is a row of d_n), or the pair of simples whose product is not a simple
+# The columns are composed independently, and split between nworkers tasks if the germ is safe for concurrent reads; the result does not depend on the split
 function _square_zero(C::AbstractChainComplex, G::AbstractGerm; nworkers::Integer = 1)
     nw = _thread_safe(G) ? Int(nworkers) : 1
     degrees = range(C)
     total = 0
     first_failure = nothing
-    for n in first(degrees):(last(degrees) - 2)
+    for n ∈ first(degrees):(last(degrees) - 2)
         count, j, info = _square_zero_pair(differential(C, n), differential(C, n + 1), G, nw)
         total += count
         first_failure === nothing && j > 0 && (first_failure = (n = n, column = j, info = info))
@@ -235,14 +221,15 @@ function _square_zero(C::AbstractChainComplex, G::AbstractGerm; nworkers::Intege
     return total, first_failure
 end
 
+# Returns the number of nonzero columns of A ∘ B, the index of the first one (0 if there is none) and its information (see _compose_column!), using nw tasks
 function _square_zero_pair(A::LabelledSparseMatrix, B::LabelledSparseMatrix, G::AbstractGerm, nw::Int)
     ncol = size(B, 2)
     (nw == 1 || ncol <= 1) && return _square_zero_columns(A, B, G, 1:ncol, BimoduleTerm[])
     chunks = collect(Iterators.partition(1:ncol, cld(ncol, 8 * nw)))
     next = Threads.Atomic{Int}(1)
-    tasks = [Threads.@spawn(_square_zero_worker(A, B, G, chunks, next)) for _ in 1:min(nw, length(chunks))]
+    tasks = [Threads.@spawn(_square_zero_worker(A, B, G, chunks, next)) for _ ∈ 1:min(nw, length(chunks))]
     count, first_j, first_info = 0, 0, nothing
-    for task in tasks
+    for task ∈ tasks
         c, j, info = fetch(task)
         count += c
         if j > 0 && (first_j == 0 || j < first_j)
@@ -252,7 +239,7 @@ function _square_zero_pair(A::LabelledSparseMatrix, B::LabelledSparseMatrix, G::
     return count, first_j, first_info
 end
 
-# A task: the chunks of columns taken in turn from the shared counter.
+# Task of _square_zero_pair: composes the chunks of columns, taken in turn from the shared counter next
 function _square_zero_worker(A, B, G, chunks, next)
     buffer = BimoduleTerm[]
     count, first_j, first_info = 0, 0, nothing
@@ -268,11 +255,10 @@ function _square_zero_worker(A, B, G, chunks, next)
     return count, first_j, first_info
 end
 
-# The columns cols of d_n ∘ d_{n+1}, in increasing order: the number of those that are not
-# zero, the first one and what remains in it.
+# Returns the number of nonzero columns of A ∘ B among the columns cols, taken in increasing order, the index of the first one (0 if there is none) and its information
 function _square_zero_columns(A, B, G, cols, buffer)
     count, first_j, first_info = 0, 0, nothing
-    for j in cols
+    for j ∈ cols
         info = _compose_column!(buffer, A, B, j, G)
         info === nothing && continue
         count += 1
@@ -283,19 +269,18 @@ function _square_zero_columns(A, B, G, cols, buffer)
     return count, first_j, first_info
 end
 
-# The column j of A ∘ B in normal form in buffer: c·c′·(σσ′) z (τ′τ) for each term c σ y τ
-# of the column j of B and each term c′ σ′ z τ′ of the column y of A. Returns nothing if it
-# is zero, its first term otherwise, or the pair of simples whose product is not simple.
+# Computes in buffer the column j of A ∘ B, in normal form: the sum of the terms c·c′·(σσ′)[z](τ′τ), for each term c·σ[y]τ of the column j of B and each term c′·σ′[z]τ′ of the column y of A
+# Returns nothing if this column is zero, and its first term otherwise, or the pair of simples whose product is not a simple
 function _compose_column!(buffer::Vector{BimoduleTerm}, A::LabelledSparseMatrix,
                           B::LabelledSparseMatrix, j::Integer, G::AbstractGerm)
     empty!(buffer)
     Ar, Al, Av = rowvals(A), labels(A), nonzeros(A)
     Br, Bl, Bv = rowvals(B), labels(B), nonzeros(B)
-    for q in nzrange(B, j)
+    for q ∈ nzrange(B, j)
         y = Br[q]
         σ, τ = Bl[q]
         c = Int64(Bv[q])
-        for p in nzrange(A, y)
+        for p ∈ nzrange(A, y)
             σ′, τ′ = Al[p]
             s = _mul_or_nothing(G, σ, σ′)
             s === nothing && return (Int32(σ), Int32(σ′))
@@ -308,50 +293,49 @@ function _compose_column!(buffer::Vector{BimoduleTerm}, A::LabelledSparseMatrix,
     return isempty(buffer) ? nothing : buffer[1]
 end
 
+# Returns the description of the first nonzero column f of d_n ∘ d_{n+1}
 function _square_zero_message(T::CellTree, f)
     G = T.germ
     x = first(cell_range(T, f.n + 2)) + f.column - 1
     head = string("d_", f.n, " ∘ d_", f.n + 1, ", cell ", _cell_string(T, x), ": ")
     info = f.info
     info isa BimoduleTerm || return string(head, "the product of ", _simple_string(G, info[1]), " and ",
-                                           _simple_string(G, info[2]), " is not simple")
+                                           _simple_string(G, info[2]), " is not a simple")
     z = first(cell_range(T, f.n)) + Int(info.cell) - 1
     return string(head, "remaining term ", _term_string(G, T, info.coef, info.left, z, info.right))
 end
 
 """
-    is_square_zero(C::AbstractChainComplex; nworkers = Threads.nthreads())
+    is_square_zero(C::AbstractChainComplex; nworkers::Integer = Threads.nthreads())
 
-For a complex of bimodules over a germ (an lcm resolution, for instance): whether
-`d_n ∘ d_{n+1} = 0` for every `n`, computed in the bimodules with the products of the germ,
-as by [`certify`](@ref), with `nworkers` tasks for a germ safe for concurrent reads.
+Tests whether ``d_n ∘ d_{n+1} = 0`` holds for every `n`, for a complex `C` of bimodules over a germ, such as an lcm resolution. The compositions are computed in the bimodules with the products of the germ, as in [`certify`](@ref), with `nworkers` tasks if the germ is safe for concurrent reads.
 """
 function Complexes.is_square_zero(C::AbstractChainComplex{A, _LCMMatrix};
                                   nworkers::Integer = Threads.nthreads()) where {A <: MonoidAlgebra{<:Any, <:AbstractGerm}}
     algebra = base_ring(C)
     algebra.side === :both || throw(ArgumentError("is_square_zero: labels in pairs, but the algebra is one-sided"))
-    nworkers >= 1 || throw(ArgumentError("is_square_zero: nworkers = $nworkers, at least 1 expected"))
+    nworkers >= 1 || throw(ArgumentError("is_square_zero: nworkers must be at least 1 (nworkers = $nworkers)"))
     return first(_square_zero(C, algebra.monoid; nworkers)) == 0
 end
 
-# ------------------------------------------------------------------------------------
-# Euler characteristic and degrees by weight
+# ------------------------------------------ #
+# Euler characteristic and degrees by weight #
+# ------------------------------------------ #
 
+# Access to the values μ(1, ω) of the Möbius function, given as the vector of all the values or as the dictionary of the nonzero ones
 _mu(μ::Vector{Int}, ω::Integer) = μ[Int(ω) + 1]
 _mu(μ::Dict{Int32, Int}, ω::Integer) = get(μ, Int32(ω), 0)
-_mu_support(μ::Vector{Int}) = (Int32(i - 1) for i in eachindex(μ) if !iszero(μ[i]))
+_mu_support(μ::Vector{Int}) = (Int32(i - 1) for i ∈ eachindex(μ) if !iszero(μ[i]))
 _mu_support(μ::Dict{Int32, Int}) = keys(μ)
 _mu_abs_sum(μ::Vector{Int}) = sum(abs, μ)
 _mu_abs_sum(μ::Dict{Int32, Int}) = sum(abs, values(μ); init = 0)
 
-# The weights where Σₙ (−1)ⁿ cₙ(ω) ≠ μ(1, ω), among those of the cells and those where μ is
-# not zero; Σ |μ(1, ω)|; the weights whose cells lie in several degrees; the first failure
-# in words (or nothing). μ is the vector of all the values or the dictionary of the nonzero
-# ones.
+# Returns the number of weights ω such that Σₙ (−1)ⁿ cₙ(ω) ≠ μ(1, ω), among the weights of the generating cells and the simples ω such that μ(1, ω) ≠ 0; the sum Σ |μ(1, ω)|; the number of weights whose generating cells have several degrees; and the description of the first failure (or nothing)
+# The values of μ are given as the vector of all the values or as the dictionary of the nonzero ones
 function _euler(T::CellTree, μ)
     G = T.germ
     stats = Dict{Int32, NTuple{3, Int}}()    # weight => (Σ (−1)ⁿ cₙ, lowest degree, highest degree)
-    for x in 1:ncells(T)
+    for x ∈ 1:ncells(T)
         ω = cell_weight(T, x)
         d = cell_degree(T, x)
         e, lo, hi = get(stats, ω, (0, typemax(Int), -1))
@@ -360,7 +344,7 @@ function _euler(T::CellTree, μ)
     split_weights = count(s -> s[2] != s[3], values(stats))
     weights = Set{Int32}(keys(stats))
     union!(weights, _mu_support(μ))
-    bad = sort!([ω for ω in weights if first(get(stats, ω, (0, 0, 0))) != _mu(μ, ω)])
+    bad = sort!([ω for ω ∈ weights if first(get(stats, ω, (0, 0, 0))) != _mu(μ, ω)])
     message = nothing
     if !isempty(bad)
         ω = first(bad)
@@ -370,19 +354,22 @@ function _euler(T::CellTree, μ)
     return length(bad), _mu_abs_sum(μ), split_weights, message
 end
 
-# ------------------------------------------------------------------------------------
-# Display
+# ------- #
+# Display #
+# ------- #
 
+# Returns "1 word" or "k words"
 _plural(k::Integer, word::AbstractString) = k == 1 ? "1 $word" : "$k $(word)s"
 
+# Summaries of the checks of correctness, of minimality and of linearity, for the short display
 function _correctness_summary(c::ResolutionCertificate)
     is_correct(c) && return "correct"
     parts = String[]
     c.homogeneity > 0 && push!(parts, _plural(c.homogeneity, "inhomogeneous term"))
     if c.square_zero === nothing
-        push!(parts, "∂² not checked")
+        push!(parts, "d² not checked")
     elseif c.square_zero > 0
-        push!(parts, "∂² ≠ 0 on " * _plural(c.square_zero, "column"))
+        push!(parts, "d² ≠ 0 on " * _plural(c.square_zero, "column"))
     end
     if c.euler === nothing
         push!(parts, "Euler not checked")
@@ -394,25 +381,28 @@ function _correctness_summary(c::ResolutionCertificate)
 end
 
 _minimality_summary(c::ResolutionCertificate) =
-    is_minimal(c) ? "minimal" : "not minimal (" * _plural(sum(c.identity_terms), "term") * " 1·y·1)"
+    is_minimal(c) ? "minimal" : "not minimal (" * _plural(sum(c.identity_terms), "term") * " 1[y]1)"
 
 function _linearity_summary(c::ResolutionCertificate)
     is_linear(c) && return "linear"
     m = maximum(c.max_label_length; init = 0)
-    return m <= 1 ? "not linear (terms 1·y·1)" : "not linear (max ℓ(σ) + ℓ(τ) = $m)"
+    return m <= 1 ? "not linear (terms 1[y]1)" : "not linear (max ℓ(σ) + ℓ(τ) = $m)"
 end
 
 Base.show(io::IO, c::ResolutionCertificate) =
     print(io, "ResolutionCertificate: ", _correctness_summary(c), ", ", _minimality_summary(c), ", ",
           _linearity_summary(c))
 
+# Returns the total time of the steps, or nothing if none of them was done
 _time(c::ResolutionCertificate, steps...) =
     any(k -> any(p -> p.first === k, c.times), steps) ?
-        sum((p.second for p in c.times if p.first in steps); init = 0.0) : nothing
+        sum((p.second for p ∈ c.times if p.first ∈ steps); init = 0.0) : nothing
 
+# Returns the description of the first failure of the check key, or nothing
 _failure(c::ResolutionCertificate, key::Symbol) =
     (i = findfirst(p -> p.first === key, c.failures); i === nothing ? nothing : c.failures[i].second)
 
+# Writes the line of the check key in the detailed display
 function _check_line(io::IO, c::ResolutionCertificate, key::Symbol, label::String, status::String, steps...)
     t = _time(c, key, steps...)
     print(io, "\n    ", rpad(label, 24), rpad(status, 24), t === nothing ? "" : string(round(t; digits = 2), " s"))
@@ -425,13 +415,13 @@ function Base.show(io::IO, ::MIME"text/plain", c::ResolutionCertificate)
     print(io, "\n  correct: ", is_correct(c) ? "yes" : "no: " * _correctness_summary(c))
     _check_line(io, c, :homogeneity, "homogeneity",
                 c.homogeneity == 0 ? "ok" : _plural(c.homogeneity, "term"))
-    _check_line(io, c, :square_zero, "∂² = 0 (bimodules)",
+    _check_line(io, c, :square_zero, "d² = 0 (bimodules)",
                 c.square_zero === nothing ? "not checked" : c.square_zero == 0 ? "ok" : _plural(c.square_zero, "column"))
     _check_line(io, c, :euler, "Euler by weight",
                 c.euler === nothing ? "not checked" :
                     (c.euler == 0 ? "ok" : _plural(c.euler, "weight")) * " (μ by $(c.mobius_method))", :mobius)
-    print(io, "\n  minimal: ", is_minimal(c) ? "yes (no term 1·y·1)" :
-              "no (" * _plural(sum(c.identity_terms), "term") * " 1·y·1, by degree " * join(c.identity_terms, ", ") * ")")
+    print(io, "\n  minimal: ", is_minimal(c) ? "yes (no term 1[y]1)" :
+              "no (" * _plural(sum(c.identity_terms), "term") * " 1[y]1, by degree " * join(c.identity_terms, ", ") * ")")
     print(io, "\n    ", rpad("one degree per weight", 24))
     if c.split_weights === nothing
         print(io, "not checked")

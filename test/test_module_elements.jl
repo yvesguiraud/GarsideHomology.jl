@@ -1,7 +1,7 @@
 # Tests of the elements of the free modules and of the differential as an object
 # (src/complexes/elements.jl, J1.h), on modules written by hand: over ℤ with names as
-# descriptors, over monoid algebras of a monoid known only by the numbers of its elements
-# (the default hooks: labels written as numbers, no product but by the identity). No germ is
+# descriptors, over monoid algebras of a monoid known only by the indices of its elements
+# (the default hooks: labels written as integers, no product but by the identity). No germ is
 # built (rule of the layer of complexes).
 
 using GarsideHomology

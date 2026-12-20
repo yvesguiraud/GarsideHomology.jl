@@ -20,8 +20,8 @@ const _SNAP_SA = GarsideHomology.Complexes.SparseArrays
     SnapshotMonoid(simples)
 
 The simples met in a snapshot, given by their smallest words in the atoms (`"2.1.3"`,
-`"e"` for the identity) and numbered 0 for the identity, then by length and word:
-the simple numbered `i` is `simples[i + 1]`.
+`"e"` for the identity) and indexed from 0 for the identity, then by length and word:
+the simple of index `i` is `simples[i + 1]`.
 """
 struct SnapshotMonoid <: GarsideHomology.Complexes.AbstractMonoid
     simples::Vector{String}
@@ -34,7 +34,7 @@ SnapshotMonoid(simples::Vector{String}) =
 Base.:(==)(a::SnapshotMonoid, b::SnapshotMonoid) = a.simples == b.simples
 Base.hash(m::SnapshotMonoid, h::UInt) = hash(m.simples, hash(:SnapshotMonoid, h))
 
-"Length of the simple numbered `i` of a snapshot: the number of atoms of its word."
+"Length of the simple of index `i` of a snapshot: the number of atoms of its word."
 simple_length(m::SnapshotMonoid, i::Integer) =
     m.simples[i + 1] == "e" ? 0 : count(==('.'), m.simples[i + 1]) + 1
 
@@ -99,7 +99,7 @@ end
 _snapshot_error(name, lineno, msg) =
     throw(ArgumentError("snapshot $name, line $lineno: $msg"))
 
-# Number of the simple `w` in the order met, numbering it if it is new.
+# Index of the simple `w` in the order met, indexing it if it is new.
 function _simple_number!(met::Dict{String, Int32}, words::Vector{String}, w::AbstractString)
     k = get(met, w, Int32(0))
     k == 0 || return k
@@ -129,7 +129,7 @@ end
 function read_snapshot(io::IO, name::AbstractString)
     header = Pair{String, String}[]
     words = String[]                            # simples, in the order met
-    met = Dict{String, Int32}()                 # word -> provisional number
+    met = Dict{String, Int32}()                 # word -> provisional index
     cells = Vector{SnapshotCell}[]              # cells[n + 1]: the cells of degree n
     position = Dict{String, Int32}[]            # atom sequence -> position, per degree
     I = Vector{Int32}[]                         # terms of d_n, in I[n + 1], J[n + 1], ...
@@ -207,7 +207,7 @@ function read_snapshot(io::IO, name::AbstractString)
             _snapshot_error(name, lineno, "$value $key read, $(header[k].second) announced")
     end
 
-    # Final numbering of the simples: identity 0, then by length and word.
+    # Final indices of the simples: identity 0, then by length and word.
     haskey(met, "e") || _snapshot_error(name, lineno, "the identity e does not appear")
     order = sortperm(words; by = _word_key)
     renumber = Vector{Int32}(undef, length(words))

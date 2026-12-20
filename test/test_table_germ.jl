@@ -1,5 +1,5 @@
 # Tests of the tabulated germs (table.jl): agreement with the germs of explicit_germ.jl,
-# built independently by brute force; independence of the provisional numbering; display;
+# built independently by brute force; independence of the provisional indices; display;
 # the checks of the constructor.
 
 isdefined(Main, :ExplicitGerm) || include("explicit_germ.jl")
@@ -10,8 +10,8 @@ using Test
 
 # Every answer of the interface of T is that of E, types included, for all simples.
 function same_answers(E, T)
-    S, N = GarsideHomology._simple_numbers(E), natoms(E)
-    GarsideHomology._simple_numbers(T) == S && natoms(T) == N && nsimples(T) == nsimples(E) || return false
+    S, N = GarsideHomology._simple_indices(E), natoms(E)
+    GarsideHomology._simple_indices(T) == S && natoms(T) == N && nsimples(T) == nsimples(E) || return false
     for s in S
         length(T, s) === length(E, s) || return false
         GarsideHomology.left_descents(T, s) == GarsideHomology.left_descents(E, s) || return false
@@ -27,7 +27,7 @@ function same_answers(E, T)
     return true
 end
 
-# The covers R renumbered by the permutation `perm` of 1:n (p becomes perm[p]).
+# The covers R with the indices of the simples permuted by `perm` (p becomes perm[p]).
 function renumbered_covers(R, identity, perm)
     N, n = size(R)
     R2 = zeros(Int32, N, n)
@@ -65,7 +65,7 @@ const TABLE_TEST_GERMS = [
         @test opposite(T) == GarsideHomology.TableGerm(opposite(E))
         @test opposite(opposite(T)) == T
         @test GarsideHomology.TableGerm(T) == T && hash(GarsideHomology.TableGerm(T)) == hash(T)
-        # Independence of the provisional numbering.
+        # Independence of the provisional indices.
         R = right_covers_of(E)
         @test GarsideHomology.TableGerm(R, 1) == T
         for seed in 1:3

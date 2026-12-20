@@ -8,7 +8,7 @@ using GarsideHomology: GermElement, word, elements, CoxeterGerm
 using Test
 import Chevie
 
-# A germ that numbers none of its simples and does not count them (for the checks).
+# A germ that indexes none of its simples and does not count them (for the checks).
 struct _BareGerm <: GarsideHomology.AbstractGerm end
 
 @testset "Elements of germs" begin
@@ -29,7 +29,7 @@ struct _BareGerm <: GarsideHomology.AbstractGerm end
         @test_throws ArgumentError GermElement(A2, 6)
         @test_throws ArgumentError GermElement(A2, -1)
         @test GermElement(C2, 0) == C2()
-        @test_throws ArgumentError GermElement(C2, 100)       # beyond the simples numbered so far
+        @test_throws ArgumentError GermElement(C2, 100)       # beyond the simples indexed so far
         @test GermElement(_BareGerm(), 5).index == 5          # nothing to check against
         @test_throws ArgumentError GermElement(_BareGerm(), -1)
     end
@@ -85,7 +85,7 @@ struct _BareGerm <: GarsideHomology.AbstractGerm end
         try
             set_notation!(atom_names = ["a", "b"], garside_symbol = "Δ")
             @test A2("aba") == A2("a·b·a") == A2(1, 2, 1) && A2("ba") == A2(2, 1) && A2("Δ") == A2(1, 2, 1)
-            @test A2("12") == A2(1, 2)                         # numbers are read too
+            @test A2("12") == A2(1, 2)                         # indices are read too
             @test string(A2(1, 2)) == "ab"                     # the settings of the session
             set_notation!(atom_separator = "-")
             @test A2("a-b-a") == A2(1, 2, 1) && string(A2(1, 2)) == "a-b"
