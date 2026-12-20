@@ -1,0 +1,25 @@
+# TagBot: creates the tag vX.Y.Z and the GitHub release of each version registered in the
+# General registry, when JuliaRegistrator comments on the registration. The tag is pushed with
+# the deploy key DOCUMENTER_KEY, so that it triggers the Documentation workflow, which publishes
+# the documentation of the version to vX.Y.Z/ and stable/ (a tag pushed with GITHUB_TOKEN
+# would not trigger it). Also by hand (Actions tab, "Run workflow").
+name: TagBot
+on:
+  issue_comment:
+    types:
+      - created
+  workflow_dispatch:
+    inputs:
+      lookback:
+        description: "[DEPRECATED] No longer has any effect"
+        default: "3"
+jobs:
+  TagBot:
+    if: github.event_name == 'workflow_dispatch' || github.actor == 'JuliaTagBot'
+    # ubuntu-slim doesn't support containers, and thus won't work
+    runs-on: ubuntu-latest
+    steps:
+      - uses: JuliaRegistries/TagBot@682b46547e8bf5a1052e35b8ef8b457cb1449339 # v1.26.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          ssh: ${{ secrets.DOCUMENTER_KEY }}

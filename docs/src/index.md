@@ -3,7 +3,7 @@
 Small free resolutions of Garside monoids and their homology, in Julia.
 
 !!! note "Status"
-    Early development, not registered yet: the interface may still change.
+    Early release (0.1): the interface may still change.
 
 ## Introduction
 
@@ -25,13 +25,13 @@ The first target is the homology of the braid groups of the real and well-genera
 
 ### Installation
 
-The package is not registered yet:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/yvesguiraud/GarsideHomology.jl")
+Pkg.add("GarsideHomology")
 Pkg.add("Chevie")   # optional: monoids built from reflection groups
 ```
+
+or press `]` to enter the package mode of the REPL, then `add GarsideHomology` (and `add Chevie`).
 
 It requires Julia 1.11 or later. The monoids are built from the reflection groups through [Chevie.jl](https://github.com/jmichel7/Chevie.jl), loaded as a package extension.
 
@@ -55,6 +55,10 @@ Start Julia with several threads to benefit from the parallel steps: `julia -t a
 ### Development
 
 GarsideHomology.jl is an overhauled version of the code available at [Gauss.jl](https://plmlab.math.cnrs.fr/guiraud/gauss.jl), which was developed by the author alone. The present package is developed with the help of an AI assistant (Claude, currently with the Opus 5.5 model). In every version, the part of the code that is produced by the AI assistant is reviewed by the author and validated by tests against reference computations.
+
+### Citing
+
+To cite GarsideHomology.jl, see the file [CITATION.cff](https://github.com/yvesguiraud/GarsideHomology.jl/blob/main/CITATION.cff) of the repository, or "Cite this repository" on its GitHub page. The mathematical background and the software it relies on are listed in the [Bibliography](bibliography.md).
 
 ### Acknowledgements
 
